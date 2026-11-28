@@ -581,6 +581,29 @@ let
       throw "rhizome: nothing provides `${fact.name}`";
 
   /**
+    What a unit, a group and an instance share: a definition that may take
+    input. Called with it, it is a use of the definition and keeps its name.
+
+    # Type
+
+    ```
+    applicable :: String -> Address -> Definition -> Node
+    ```
+  */
+  applicable = kind: address: definition: {
+    inherit kind address definition;
+    name = show address;
+    input = { };
+    __functor =
+      self: input:
+      self
+      // {
+        inherit input;
+        applied = true;
+      };
+  };
+
+  /**
     A leaf of the tree. It reads facts and states others.
 
         git = define.unit {
@@ -605,19 +628,7 @@ let
     nameUnit :: Address -> Position | Null -> Definition -> Unit
     ```
   */
-  nameUnit = address: _: definition: {
-    kind = "unit";
-    inherit address definition;
-    name = show address;
-    input = { };
-    __functor =
-      self: input:
-      self
-      // {
-        inherit input;
-        applied = true;
-      };
-  };
+  nameUnit = address: _: applicable "unit" address;
 
   /**
     Members that belong together, with typed input of their own:
@@ -640,19 +651,7 @@ let
     nameGroup :: Address -> Position | Null -> Definition -> Group
     ```
   */
-  nameGroup = address: _: definition: {
-    kind = "group";
-    inherit address definition;
-    name = show address;
-    input = { };
-    __functor =
-      self: input:
-      self
-      // {
-        inherit input;
-        applied = true;
-      };
-  };
+  nameGroup = address: _: applicable "group" address;
 
   /**
     A branch of the tree: one instance of the scopes it starts. Made with
@@ -664,23 +663,23 @@ let
     nameInstance :: Address -> [Scope] -> Definition -> Instance
     ```
   */
-  nameInstance = address: scopes: definition: {
-    kind = "instance";
-    inherit address scopes definition;
-    name = show address;
-    input = { };
-    members = [ ];
-    __functor =
-      self: input: members:
-      if !lib.isAttrs input || !lib.isList members then
-        throw "rhizome: `${self.name}` takes its input, then its members: `instance { … } [ … ]`"
-      else
-        self
-        // {
-          inherit input members;
-          applied = true;
-        };
-  };
+  nameInstance =
+    address: scopes: definition:
+    applicable "instance" address definition
+    // {
+      inherit scopes;
+      members = [ ];
+      __functor =
+        self: input: members:
+        if !lib.isAttrs input || !lib.isList members then
+          throw "rhizome: `${self.name}` takes its input, then its members: `instance { … } [ … ]`"
+        else
+          self
+          // {
+            inherit input members;
+            applied = true;
+          };
+    };
 
   /**
     Members, with a unit or group that several lists name kept once.
