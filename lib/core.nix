@@ -139,36 +139,50 @@ let
       self:
       {
         kind = "pending";
+        # Read while a unit is probed, before `named` can object.
         id = "pending";
         inherit origin what build;
         source = written definition;
-
-        __functor =
-          _: value:
-          if stated then
-            {
-              __emission = self.id;
-              fact = self;
-              inherit value;
-            }
-          else
-            self;
+        __functor = _: _: self;
       }
       // lib.optionalAttrs (what == "scope") {
         instance = instanceOf self;
       }
-      // lib.optionalAttrs stated {
-        # Reading a type needs no name.
-        type = types.from (definition.type or types.any);
-
-        each = value: {
-          __emission = self.id;
-          fact = self;
-          each = true;
-          inherit value;
-        };
-      }
+      // lib.optionalAttrs stated (
+        {
+          # Reading a type needs no name.
+          type = types.from (definition.type or types.any);
+        }
+        // emits self lib.id
+      )
     );
+
+  /**
+    What makes a fact or collection something to call: with a value, or
+    through `each` with any number of them, it makes an emission. `check`
+    is applied to each value when the payload is read.
+
+    The list given to `each` may depend on what a unit uses, where the
+    emissions themselves may not.
+
+    # Type
+
+    ```
+    emits :: Fact -> (Any -> Any) -> { __functor :: Any -> Any -> Emission, each :: [Any] -> Emission }
+    ```
+  */
+  emits =
+    fact: check:
+    let
+      emission = each: value: {
+        __emission = true;
+        inherit fact each value;
+      };
+    in
+    {
+      __functor = _: value: emission false (check value);
+      each = values: emission true (map check values);
+    };
 
   /**
     Where a definition was written, as `file:line`, or null when it cannot
@@ -533,22 +547,8 @@ let
         scope = named "rhizome: ${kind} `${name}`: `scope`" (record.scope or root);
         allow-unread = record.allow-unread or false;
         type = types.from (record.type or types.any);
-
-        __functor = _: value: {
-          __emission = self.id;
-          fact = self;
-          value = validate "${kind} `${name}`" self.type value;
-        };
-
-        # Any number of values in one emission. The list may depend on
-        # what a unit uses, where the emissions themselves may not.
-        each = values: {
-          __emission = self.id;
-          fact = self;
-          each = true;
-          value = map (validate "${kind} `${name}`" self.type) values;
-        };
       }
+      // emits self (validate "${kind} `${name}`" self.type)
       // extra self;
     in
     lib.seq (known "${kind} `${name}`" (
@@ -923,7 +923,7 @@ let
   spread =
     writer: emission:
     map (value: writer // { inherit value; }) (
-      if emission.each or false then emission.value else [ emission.value ]
+      if emission.each then emission.value else [ emission.value ]
     );
 
   /**
@@ -937,7 +937,7 @@ let
   */
   countable =
     where: emission:
-    !(emission.each or false && emission.fact.kind == "fact")
+    !(emission.each && emission.fact.kind == "fact")
     || throw "rhizome: ${where}: `${emission.fact.name}` is a fact, which holds one value. `each` is for collections";
 
   /**
