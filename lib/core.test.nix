@@ -907,7 +907,7 @@ in
   };
 
   testRoutes = {
-    expr = rhizome.graph.text (
+    expr = rhizome.render.text (
       (rhizome.eval { } (
         team { prefix = "hello"; } [
           sender
@@ -1196,7 +1196,7 @@ in
       };
     in
     {
-      expr = rhizome.graph.text (
+      expr = rhizome.render.text (
         (rhizome.eval { } (
           team { prefix = "hi"; } [
             morning

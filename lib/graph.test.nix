@@ -1,26 +1,21 @@
-{ lib, rhizome, ... }:
+{ lib, ... }:
 
 let
   address = import ./address.nix { inherit lib; };
+  graph = import ./graph.nix { inherit lib address; };
 
-  inherit (rhizome) graph;
-
-  # Routes hold data, not strings: an address for the fact, and a trail
-  # for each end.
-  named = name: {
-    address = address.local name;
-    inherit name;
-  };
-
-  trail = map (name: {
+  step = name: {
     address = address.local name;
     label = null;
-  });
+  };
 
   route = fact: from: to: {
-    fact = named fact;
-    from = trail from;
-    to = trail to;
+    fact = {
+      address = address.local fact;
+      name = fact;
+    };
+    from = map step from;
+    to = map step to;
     single = false;
   };
 
@@ -35,125 +30,90 @@ let
     "team"
     "receiver"
   ];
-
-  routes = [
-    (route "message" sender receiver)
-    (route "reply" sender receiver)
-    (route "report" receiver [ "root" ])
-    (
-      route "prefix" [
-        "root"
-        "team"
-      ] sender
-      // {
-        single = true;
-      }
-    )
-  ];
-
-  dot = graph.dot { } routes;
 in
 
 {
-  testTextIsOneLinePerRoute = {
-    expr = graph.text routes;
-    expected = [
-      "message: root > team > sender -> root > team > receiver"
-      "reply: root > team > sender -> root > team > receiver"
-      "report: root > team > receiver -> root"
-      "prefix: root > team -> root > team > sender"
-    ];
-  };
-
-  # Instances are clusters, nested as the tree is.
-  testDotNestsInstances = {
-    expr = map (text: lib.hasInfix text dot) [
-      ''subgraph "cluster root" {''
-      ''subgraph "cluster root > team" {''
-      ''"root > team > sender" [label="sender"];''
-    ];
+  # An instance nothing flows to or from is still a node: it holds others.
+  testNodesAreEveryEndAndTheInstancesAboveThem = {
+    expr = map (node: removeAttrs node [ "trail" ]) (graph [ (route "message" sender receiver) ]).nodes;
 
     expected = [
-      true
-      true
-      true
-    ];
-  };
-
-  # A project decides what is printed. Where a node is stays its identity.
-  testDotPrintsWhatDisplaySays = {
-    expr =
-      let
-        loud = graph.dot { display = { address, label }: lib.toUpper address.name; } routes;
-      in
-      map (text: lib.hasInfix text loud) [
-        ''subgraph "cluster root > team" {''
-        ''"root > team > sender" [label="SENDER"];''
-        ''[label="MESSAGE\nREPLY"];''
-      ];
-
-    expected = [
-      true
-      true
-      true
-    ];
-  };
-
-  # Routes between the same two nodes share an edge.
-  testDotMergesParallelRoutes = {
-    expr = lib.hasInfix ''"root > team > sender" -> "root > team > receiver" [label="message\nreply"];'' dot;
-    expected = true;
-  };
-
-  # An instance that writes a value appears as a node in its own cluster, and
-  # single values are dashed.
-  testDotDrawsInstanceWritersAndSingleValues = {
-    expr = map (text: lib.hasInfix text dot) [
-      ''"root > team" [label="team", shape=plaintext];''
-      ''"root > team" -> "root > team > sender" [label="prefix", style=dashed''
-    ];
-
-    expected = [
-      true
-      true
-    ];
-  };
-
-  testDotOfNothingIsAnEmptyGraph = {
-    expr =
-      lib.hasPrefix "digraph rhizome {" (graph.dot { } [ ]) && lib.hasSuffix "}\n" (graph.dot { } [ ]);
-    expected = true;
-  };
-
-  # A label tells instances apart, and a module's path is part of the name.
-  testStepsShowTheirModuleAndLabel = {
-    expr = graph.text [
       {
-        fact = named "name";
-        single = true;
-
-        from = [
-          {
-            address = address.local "root";
-            label = null;
-          }
-          {
-            address = {
-              namespace = "lab";
-              path = [
-                "platform"
-                "host"
-              ];
-              name = "instance";
-            };
-            label = "nas-001";
-          }
-        ];
-
-        to = trail [ "root" ];
+        id = "root";
+        parent = null;
+        instance = true;
+      }
+      {
+        id = "root > team";
+        parent = "root";
+        instance = true;
+      }
+      {
+        id = "root > team > receiver";
+        parent = "root > team";
+        instance = false;
+      }
+      {
+        id = "root > team > sender";
+        parent = "root > team";
+        instance = false;
       }
     ];
+  };
 
-    expected = [ "name: root > platform.host.instance[nas-001] -> root" ];
+  testNodeKeepsItsTrail = {
+    expr = (lib.last (graph [ (route "message" sender receiver) ]).nodes).trail;
+    expected = map step sender;
+  };
+
+  testParallelRoutesShareAnEdge = {
+    expr =
+      (graph [
+        (route "message" sender receiver)
+        (route "reply" sender receiver)
+        (route "reply" sender receiver)
+      ]).edges;
+
+    expected = [
+      {
+        from = "root > team > sender";
+        to = "root > team > receiver";
+        single = false;
+        facts = [
+          (address.local "message")
+          (address.local "reply")
+        ];
+      }
+    ];
+  };
+
+  # A single value and a collection are drawn apart, so they are kept apart.
+  testSingleValuesGetTheirOwnEdge = {
+    expr =
+      map (edge: edge.single)
+        (graph [
+          (route "message" sender receiver)
+          (route "prefix" sender receiver // { single = true; })
+        ]).edges;
+
+    expected = [
+      false
+      true
+    ];
+  };
+
+  # Renderings serialize it, so nothing in it may be a function.
+  testGraphIsPlainData = {
+    expr = lib.isString (lib.strings.toJSON (graph [ (route "message" sender receiver) ]));
+    expected = true;
+  };
+
+  testGraphOfNothingIsEmpty = {
+    expr = graph [ ];
+
+    expected = {
+      nodes = [ ];
+      edges = [ ];
+    };
   };
 }

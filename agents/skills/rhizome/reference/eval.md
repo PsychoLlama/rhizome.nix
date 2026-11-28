@@ -21,7 +21,7 @@ result.collect files.file
 ## Result
 
 - `collect fact`: what readers of an unscoped fact or collection receive, or of one scoped to one of `scopes`. Collecting anything else is an error.
-- `routes`: one record per value that travelled from whoever stated it to a reader. See [graphs](./graphs.md).
+- `routes`: one record per value that travelled from whoever stated it to a reader. See [render](./render.md).
 
 ## Rules
 

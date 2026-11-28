@@ -1,16 +1,16 @@
-# graphs
+# render
 
 Render the routes of an evaluated tree: who states what for whom.
 
 ```nix
-rhizome.graph.text result.routes
-rhizome.graph.dot { } result.routes
+rhizome.render.text result.routes
+rhizome.render.dot { } result.routes
 ```
 
 ## Functions
 
-- `graph.text routes`: one line per route, `fact: from -> to`.
-- `graph.dot { display ? … } routes`: a Graphviz document. Instances are boxes, units are nodes, and an edge is labelled with what flows along it.
+- `render.text routes`: one line per route, `fact: from -> to`.
+- `render.dot { display ? … } routes`: a Graphviz document. Instances are boxes, units are nodes, and an edge is labelled with what flows along it.
 
 ## Choosing what is printed
 

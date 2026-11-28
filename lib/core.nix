@@ -1280,7 +1280,7 @@ let
 
         Nothing here is rendered. `fact` is `{ address, name }`, and
         `from` and `to` are trails: a `{ address, label }` step per
-        instance on the way down, then the node. `rhizome.graph` draws them.
+        instance on the way down, then the node. `rhizome.render` draws them.
       */
       routes =
         result.routes

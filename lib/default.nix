@@ -4,6 +4,7 @@ let
   types = import ./types.nix { inherit lib; };
   address = import ./address.nix { inherit lib; };
   graph = import ./graph.nix { inherit lib address; };
+  render = import ./render { inherit lib address graph; };
   core = import ./core.nix {
     inherit
       lib
@@ -14,12 +15,12 @@ let
 
   /**
     Everything rhizome exports: the definitions in `core.nix`, the `types`
-    and `graph` namespaces, and `load`.
+    and `render` namespaces, and `load`.
   */
   rhizome = core // {
     inherit
       types
-      graph
+      render
       ;
     load = import ./load.nix { inherit lib; } rhizome;
   };
