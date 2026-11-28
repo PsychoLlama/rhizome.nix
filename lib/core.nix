@@ -941,6 +941,26 @@ let
     || throw "rhizome: ${where}: `${emission.fact.name}` is a fact, which holds one value. `each` is for collections";
 
   /**
+    The routes into one reader: one per value of a fact that reaches it.
+    Nothing is rendered, so each end is a trail and the fact is its address
+    and name.
+
+    # Type
+
+    ```
+    routesTo :: [Step] -> Fact -> [Entry] -> [Route]
+    ```
+  */
+  routesTo =
+    to: fact:
+    map (entry: {
+      fact = { inherit (fact) address name; };
+      single = fact.kind == "fact";
+      from = entry.path;
+      inherit to;
+    });
+
+  /**
     A bare emission in a member list: written by the instance it sits in.
 
     # Type
@@ -1107,8 +1127,6 @@ let
       entries = fact: (pool.${fact.id} or { entries = [ ]; }).entries;
       read = fact: (pool.${fact.id} or (slot fact [ ])).value;
 
-      single = fact: fact.kind == "fact";
-
       allReaders = lib.concatMap (member: member.readers) members;
       readers = lib.filter (reader: here reader.fact.scope) allReaders;
       isRead = lib.listToAttrs (map (reader: lib.nameValuePair reader.fact.id true) readers);
@@ -1130,7 +1148,7 @@ let
         let
           count = lib.length (entries reader.fact);
         in
-        single reader.fact && (count > 1 || count == 0 && reader.fact.default == null)
+        reader.fact.kind == "fact" && (count > 1 || count == 0 && reader.fact.default == null)
       ) null readers;
     in
     {
@@ -1144,15 +1162,7 @@ let
 
       routes =
         lib.concatMap (member: member.routes) members
-        ++ lib.concatMap (
-          reader:
-          map (entry: {
-            fact = { inherit (reader.fact) address name; };
-            single = single reader.fact;
-            from = entry.path;
-            to = reader.path;
-          }) (entries reader.fact)
-        ) readers;
+        ++ lib.concatMap (reader: routesTo reader.path reader.fact (entries reader.fact)) readers;
 
       check =
         this.check
@@ -1232,6 +1242,14 @@ let
       reachable = [ root ] ++ scopes;
       top = nameInstance (local name) reachable { } { } (lib.toList tree);
 
+      # The trail to whoever evaluates the tree, who reads what reaches the root.
+      caller = [
+        {
+          inherit (top) address;
+          label = null;
+        }
+      ];
+
       result = evaluateInstance {
         path = [ ];
         file = null;
@@ -1258,20 +1276,9 @@ let
       */
       routes =
         result.routes
-        ++ lib.concatMap (
-          slot:
-          map (entry: {
-            fact = { inherit (slot.fact) address name; };
-            single = slot.fact.kind == "fact";
-            from = entry.path;
-            to = [
-              {
-                inherit (top) address;
-                label = null;
-              }
-            ];
-          }) slot.entries
-        ) (lib.filter (slot: slot.fact.scope.id == root.id) (lib.attrValues result.pool));
+        ++ lib.concatMap (slot: routesTo caller slot.fact slot.entries) (
+          lib.filter (slot: slot.fact.scope.id == root.id) (lib.attrValues result.pool)
+        );
     };
 in
 
