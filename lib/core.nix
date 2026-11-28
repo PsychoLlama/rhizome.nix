@@ -700,30 +700,27 @@ let
   */
   once =
     members:
-    (lib.foldl'
-      (
-        state: member:
-        if
-          !lib.elem (member.kind or null) [
-            "unit"
-            "group"
-          ]
-        then
-          state // { kept = state.kept ++ [ member ]; }
-        else if lib.elem member state.seen then
-          state
-        else
-          {
-            seen = state.seen ++ [ member ];
-            kept = state.kept ++ [ member ];
-          }
-      )
-      {
-        seen = [ ];
-        kept = [ ];
-      }
-      members
-    ).kept;
+    let
+      shared =
+        member:
+        lib.elem (member.kind or null) [
+          "unit"
+          "group"
+        ];
+
+      # Only uses of one definition can be the same member, so each is
+      # compared with those and no others. The namespace is part of the
+      # key: two projects may each have a definition of one name.
+      key = member: identify member.address [ ];
+
+      indexed = lib.imap0 (index: member: { inherit index member; }) members;
+      uses = lib.groupBy (use: key use.member) (lib.filter (use: shared use.member) indexed);
+
+      repeated =
+        use:
+        lib.any (earlier: earlier.index < use.index && earlier.member == use.member) uses.${key use.member};
+    in
+    map (use: use.member) (lib.filter (use: !shared use.member || !repeated use) indexed);
 
   /**
     The members of an instance, with every group replaced by what it holds.
@@ -734,28 +731,37 @@ let
     gather :: Context -> [Node | [Node]] -> [Node]
     ```
   */
-  gather =
-    context: members:
-    once (
-      lib.concatMap (
-        member:
-        if (member.kind or null) != "group" then
-          [ member ]
-        else
-          let
-            where = show (locate context member);
-            declared = record where "group" (declarations member.name member.definition);
-            input = validate "${where}: input" (types.from (declared.type or { })) member.input;
+  gather = context: members: once (expand context members);
 
-            checked = known where [
-              "includes"
-              "type"
-              "label"
-            ] declared;
-          in
-          lib.seq checked (lib.seq input (gather context ((apply member.definition input).includes or [ ])))
-      ) (once (lib.flatten members))
-    );
+  /**
+    Members with every group replaced by what it holds, however deep.
+
+    # Type
+
+    ```
+    expand :: Context -> [Node | [Node]] -> [Node]
+    ```
+  */
+  expand =
+    context: members:
+    lib.concatMap (
+      member:
+      if (member.kind or null) != "group" then
+        [ member ]
+      else
+        let
+          where = show (locate context member);
+          declared = record where "group" (declarations member.name member.definition);
+          input = validate "${where}: input" (types.from (declared.type or { })) member.input;
+
+          checked = known where [
+            "includes"
+            "type"
+            "label"
+          ] declared;
+        in
+        lib.seq checked (lib.seq input (expand context ((apply member.definition input).includes or [ ])))
+    ) (lib.flatten members);
 
   /**
     A member that reads a fact and discards it.

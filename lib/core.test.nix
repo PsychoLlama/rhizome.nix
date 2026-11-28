@@ -299,6 +299,33 @@ in
       ];
     };
 
+  # Two projects may each have a unit of one name. Both are kept.
+  testUnitsOfOneNameInTwoProjectsAreBothIncluded =
+    let
+      shout =
+        root: text:
+        (rhizome.module {
+          inherit root;
+          path = root + "/default.nix";
+        } (define: _: { shout = define.unit { provides = [ (message text) ]; }; })).shout;
+    in
+    {
+      expr = reports (
+        team { prefix = "hi"; } [
+          (shout /ours "hey")
+          (shout /theirs "you")
+          receiver
+        ]
+      );
+
+      expected = [
+        [
+          "hey"
+          "you"
+        ]
+      ];
+    };
+
   # A group of members is a list, and lists nest.
   testMemberListsNest = {
     expr = reports (
