@@ -316,7 +316,15 @@ let
           throw "rhizome: `${show address}` is not a definition. Functions belong in `lib` and constants in `values`"
       ) exported;
 
-      exported = exports builders self;
+      # An attrset to name, never one definition.
+      exported =
+        let
+          value = exports builders self;
+        in
+        if !lib.isAttrs value || value ? kind || value ? __emission then
+          throw "rhizome: ${toString path} must return an attrset of definitions"
+        else
+          value;
     in
     self;
 

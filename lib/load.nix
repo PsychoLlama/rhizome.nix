@@ -44,45 +44,27 @@
 rhizome: root: args:
 
 let
-  units = directory root [ ];
-
-  /**
-    What a file returns: an attrset to name, never one definition.
-
-    # Type
-
-    ```
-    exports :: Path -> Any -> AttrSet
-    ```
-  */
-  exports =
-    path: value:
-    if !lib.isAttrs value || value ? kind || value ? __emission then
-      throw "rhizome: ${toString path} must return an attrset of definitions"
-    else
-      value;
+  units = directory root;
 
   file =
     path:
     rhizome.module { inherit root path; } (
       define: self:
-      exports path (
-        import path (
-          args
-          // {
-            inherit (rhizome) types;
-            inherit
-              units
-              self
-              define
-              ;
-          }
-        )
+      import path (
+        args
+        // {
+          inherit (rhizome) types;
+          inherit
+            units
+            self
+            define
+            ;
+        }
       )
     );
 
   directory =
-    path: segments:
+    path:
     let
       entries = lib.filterAttrs (name: _: !lib.hasPrefix "_" name) (builtins.readDir path);
 
@@ -90,7 +72,7 @@ let
         lib.mapAttrsToList (
           name: type:
           if type == "directory" then
-            [ (lib.nameValuePair name (directory (path + "/${name}") (segments ++ [ name ]))) ]
+            [ (lib.nameValuePair name (directory (path + "/${name}"))) ]
           else if name == "default.nix" || lib.hasSuffix ".test.nix" name || !lib.hasSuffix ".nix" name then
             [ ]
           else
@@ -108,7 +90,9 @@ let
     in
     if twice != null then
       throw "rhizome: `${
-        lib.concatStringsSep "." (segments ++ [ twice ])
+        lib.concatStringsSep "." (
+          lib.path.subpath.components (lib.path.removePrefix root path) ++ [ twice ]
+        )
       }` is defined twice in ${toString path}"
     else
       lib.listToAttrs children // own;
