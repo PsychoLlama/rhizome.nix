@@ -768,13 +768,13 @@ let
     # Type
 
     ```
-    ignore :: Fact -> Unit
+    discard :: Fact -> Unit
     ```
   */
-  ignore =
+  discard =
     fact:
-    nameUnit (local "ignore `${(named "rhizome: `ignore`" fact).name}`") null {
-      uses.ignored = fact;
+    nameUnit (local "discard `${(named "rhizome: `discard`" fact).name}`") null {
+      uses.discarded = fact;
     };
 
   /**
@@ -1292,8 +1292,8 @@ in
 
 {
   inherit
+    discard
     eval
-    ignore
     module
     ;
 }

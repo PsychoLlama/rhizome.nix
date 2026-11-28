@@ -23,7 +23,7 @@ What the model is made of. Each page gives the fields, the rules, and a short ex
 The rest of the library, by function.
 
 - [load](./reference/load.md): `rhizome.load`. Which files are loaded and skipped, how `default.nix` is treated, and publishing the result for other flakes.
-- [eval](./reference/eval.md): `rhizome.eval`, `collect`, `routes`, `rhizome.ignore`. What is checked and when, and what may be collected.
+- [eval](./reference/eval.md): `rhizome.eval`, `collect`, `routes`, `rhizome.discard`. What is checked and when, and what may be collected.
 - [types](./reference/types.md): every validator, closed records and defaults, `fact.type`, `from` and `validate`.
 - [graphs](./reference/graphs.md): `rhizome.graph`. Rendering routes as text or Graphviz, and choosing what is printed.
 

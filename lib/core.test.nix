@@ -417,7 +417,7 @@ in
         team { prefix = "hi"; } [
           (motto "onward")
           (motto "upward")
-          (rhizome.ignore motto)
+          (rhizome.discard motto)
         ]
       );
 
@@ -559,7 +559,7 @@ in
     expr = reports (
       team { prefix = "hi"; } [
         sender
-        (rhizome.ignore message)
+        (rhizome.discard message)
       ]
     );
 
@@ -864,7 +864,7 @@ in
         (rhizome.eval { } (
           team { prefix = "hello"; } [
             sender
-            (rhizome.ignore message)
+            (rhizome.discard message)
           ]
         )).routes;
 

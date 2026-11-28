@@ -33,4 +33,4 @@ result.collect files.file
 
 ## Related
 
-- `rhizome.ignore fact`: a member that reads a fact or collection and discards it.
+- `rhizome.discard fact`: a member that reads a fact or collection and discards it.
