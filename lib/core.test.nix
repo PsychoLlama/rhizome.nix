@@ -640,6 +640,26 @@ in
     expectedError = failure "root > team: input: prefix: expected str, got a int";
   };
 
+  # A label reads the input the unit sees, defaults included.
+  testLabelReadsDefaultedInput =
+    let
+      shout = unit "shout" (input: {
+        type.text = t.default t.str "hey";
+        label = input.text;
+        provides = [ (report [ input.text ]) ];
+      });
+    in
+    {
+      expr = map (route: rhizome.address.show-trail route.from) (rhizome.eval { } (shout { })).routes;
+      expected = [ "root > shout[hey]" ];
+    };
+
+  # A label that reads a missing field does not hide that it is missing.
+  testLabelDoesNotMaskMissingInput = {
+    expr = reports (team { } [ ]);
+    expectedError = failure "root > team: input: missing field `prefix`";
+  };
+
   # A field with a default may be left out.
   testInputFieldsCanHaveDefaults =
     let

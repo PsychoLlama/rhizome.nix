@@ -750,17 +750,9 @@ let
         [ member ]
       else
         let
-          where = show-trail (locate context member);
-          declared = record where "group" (declarations member.name member.definition);
-          input = validate "${where}: input" (types.from (declared.type or { })) member.input;
-
-          checked = known where [
-            "includes"
-            "type"
-            "label"
-          ] declared;
+          group = declare context "group" [ "includes" ] member;
         in
-        lib.seq checked (lib.seq input (expand context ((apply member.definition input).includes or [ ])))
+        lib.seq group.check (expand context (group.given.includes or [ ]))
     ) (lib.flatten members);
 
   /**
@@ -801,27 +793,70 @@ let
   distinct = facts: lib.attrValues (lib.listToAttrs (map (c: lib.nameValuePair c.id c) facts));
 
   /**
-    The trail to a node: the one it sits under, then a step of its own.
+    A unit, group or instance, read once: where it is, what it declares,
+    and its definition given its input.
+
+    - `path`, `where`: the trail to it, which is the one it sits under and
+      a step of its own, and that trail as errors spell it.
+    - `declared`: its declarations, which cannot depend on input.
+    - `given`: the definition, given its input with defaults filled in.
+    - `check`: that its input is valid and its fields are known.
 
     # Type
 
     ```
-    locate :: Context -> Node -> [Step]
+    declare :: Context -> String -> [String] -> Node -> { path :: [Step], where :: String, declared :: AttrSet, given :: AttrSet, check :: Bool }
     ```
   */
-  locate =
-    context: node:
+  declare =
+    context: what: fields: node:
     let
+      raw = declarations node.name node.definition;
+      declared = record where what raw;
+
+      # An error about the input names the trail, and the trail holds the
+      # label, which may read the input. So the input is first checked
+      # without a trail to name, and checked again only to report it.
+      quiet = builtins.tryEval (validate "input" (types.from (raw.type or { })) node.input);
+
+      input =
+        if quiet.success then
+          quiet.value
+        else
+          validate "${where}: input" (types.from (declared.type or { })) node.input;
+
+      given = apply node.definition input;
+
       # A label that fails to evaluate must not mask the real error.
-      label = builtins.tryEval ((apply node.definition node.input).label or null);
+      label = builtins.tryEval (if quiet.success then given.label or null else null);
+
+      path = context.path ++ [
+        {
+          inherit (node) address;
+          label = if label.success && lib.isString label.value then label.value else null;
+        }
+      ];
+
+      where = show-trail path;
     in
-    context.path
-    ++ [
-      {
-        inherit (node) address;
-        label = if label.success && lib.isString label.value then label.value else null;
-      }
-    ];
+    {
+      inherit
+        path
+        where
+        declared
+        given
+        ;
+
+      check = lib.seq input (
+        known where (
+          fields
+          ++ [
+            "type"
+            "label"
+          ]
+        ) declared
+      );
+    };
 
   /**
     Whether a fact's scope has been started around here. Throws, naming
@@ -945,15 +980,18 @@ let
   evaluateUnit =
     context: node:
     let
-      path = locate context node;
-      file = node.file or null;
-      where = show-trail path;
+      this = declare context "unit" [ "provides" "uses" ] node;
+      inherit (this)
+        path
+        where
+        declared
+        given
+        ;
 
-      declared = record where "unit" (declarations node.name node.definition);
+      file = node.file or null;
       uses = lib.mapAttrs (field: named "rhizome: ${where}: uses `${field}`") (declared.uses or { });
 
-      input = validate "${where}: input" (types.from (declared.type or { })) node.input;
-      provides = (apply node.definition input).provides or [ ];
+      provides = given.provides or [ ];
 
       formals = if lib.isFunction provides then lib.functionArgs provides else { };
       unknown = lib.filter (name: !(uses ? ${name})) (lib.attrNames formals);
@@ -988,7 +1026,7 @@ let
 
       provided = map (named "rhizome: ${where}: provides") found;
 
-      found = lib.seq input (
+      found = lib.seq this.check (
         if unknown != [ ] then
           throw "rhizome: ${where}: `provides` asks for `${lib.head unknown}`, which is not in `uses`"
         else if probe.success then
@@ -1022,12 +1060,7 @@ let
 
       # Forces every check and each emission's fact, never a payload.
       check =
-        known where [
-          "provides"
-          "type"
-          "label"
-          "uses"
-        ] declared
+        this.check
         && lib.all (outside context where "uses") (lib.attrValues uses)
         && lib.all (outside context where "provides") provided
         && lib.all (countable where) emissions;
@@ -1046,14 +1079,11 @@ let
   evaluateInstance =
     context: node:
     let
-      path = locate context node;
-      where = show-trail path;
+      this = declare context "instance" [ "includes" ] node;
+      inherit (this) path where given;
 
-      declared = record where "instance" (declarations node.name node.definition);
       scopes = map (named "rhizome: ${where}: scope") node.scopes;
       here = scope: has scope scopes;
-
-      input = validate "${where}: input" (types.from (declared.type or { })) node.input;
 
       inside = {
         inherit path;
@@ -1061,9 +1091,7 @@ let
         pools = context.pools // lib.listToAttrs (map (scope: lib.nameValuePair scope.id read) scopes);
       };
 
-      members = map (evaluate inside) (
-        gather inside (node.members ++ ((apply node.definition input).includes or [ ]))
-      );
+      members = map (evaluate inside) (gather inside (node.members ++ (given.includes or [ ])));
 
       # Whoever combines the entries is given the file each was written in.
       slot = fact: entries: {
@@ -1128,13 +1156,7 @@ let
         ) readers;
 
       check =
-        lib.seq input (
-          known where [
-            "includes"
-            "type"
-            "label"
-          ] declared
-        )
+        this.check
         && lib.all (member: member.check) members
         && (
           unread == null
@@ -1243,7 +1265,12 @@ let
             fact = { inherit (slot.fact) address name; };
             single = slot.fact.kind == "fact";
             from = entry.path;
-            to = locate { path = [ ]; } top;
+            to = [
+              {
+                inherit (top) address;
+                label = null;
+              }
+            ];
           }) slot.entries
         ) (lib.filter (slot: slot.fact.scope.id == root.id) (lib.attrValues result.pool));
     };
