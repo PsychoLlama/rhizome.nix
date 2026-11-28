@@ -5,7 +5,8 @@
 
 let
   /**
-    A type: a name for error messages, and a check.
+    A type: a name for error messages, and a check. `fill` puts defaults
+    into a value that passed, and does nothing unless the type has some.
 
     # Type
 
@@ -16,6 +17,7 @@ let
   mk = name: check: {
     __type = name;
     inherit name check;
+    fill = lib.id;
   };
 
   /**
@@ -116,7 +118,7 @@ rec {
     in
     mk "list of ${type.name}" (value: lib.isList value && lib.all type.check value)
     // {
-      fill = map (type.fill or lib.id);
+      fill = map type.fill;
 
       explain =
         value:
@@ -148,7 +150,7 @@ rec {
     in
     mk "attrs of ${type.name}" (value: lib.isAttrs value && lib.all type.check (lib.attrValues value))
     // {
-      fill = lib.mapAttrs (_: type.fill or lib.id);
+      fill = lib.mapAttrs (_: type.fill);
 
       explain =
         value:
@@ -205,9 +207,7 @@ rec {
       # Fields left out take their defaults.
       fill =
         value:
-        lib.mapAttrs (
-          name: type: if value ? ${name} then (type.fill or lib.id) value.${name} else type.default
-        ) types;
+        lib.mapAttrs (name: type: if value ? ${name} then type.fill value.${name} else type.default) types;
     };
 
   /**
@@ -244,8 +244,5 @@ rec {
   */
   validate =
     context: type: value:
-    if type.check value then
-      (type.fill or lib.id) value
-    else
-      throw "rhizome: ${context}: ${explain type value}";
+    if type.check value then type.fill value else throw "rhizome: ${context}: ${explain type value}";
 }
