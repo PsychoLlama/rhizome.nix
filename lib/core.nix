@@ -7,9 +7,9 @@
 let
   inherit (types) validate;
 
-  locally = address.local;
-  display = address.show;
-  show = address.show-trail;
+  # Many functions here take an `address`, which hides the module of that
+  # name, so what it offers is brought into scope under the same names.
+  inherit (address) local show show-trail;
 
   /**
     Definitions are told apart by their address and by where they were
@@ -32,7 +32,7 @@ let
     address: positions:
     let
       name =
-        lib.optionalString (address.namespace != null) "${toString address.namespace}:" + display address;
+        lib.optionalString (address.namespace != null) "${toString address.namespace}:" + show address;
     in
     lib.concatStrings (
       [ name ]
@@ -291,15 +291,15 @@ let
         else if kind == "pending" && (value.origin == null || value.origin == origin) then
           value.build address (lib.unsafeGetAttrPos attribute exported) // { file = path; }
         else if kind == "pending" then
-          throw "rhizome: `${display address}` holds a ${value.what} made with another module's builders"
+          throw "rhizome: `${show address}` holds a ${value.what} made with another module's builders"
         # A definition given its input is a use of it, not the definition.
         # It keeps the name it has, so a file may export one.
         else if lib.elem kind kinds && value.applied or false then
           value
         else if lib.elem kind kinds then
-          throw "rhizome: `${display address}` holds the ${kind} `${value.name}`, which another module named. A file may export a use of it, given its input, or a group that includes it"
+          throw "rhizome: `${show address}` holds the ${kind} `${value.name}`, which another module named. A file may export a use of it, given its input, or a group that includes it"
         else
-          throw "rhizome: `${display address}` is not a definition. Functions belong in `lib` and constants in `values`"
+          throw "rhizome: `${show address}` is not a definition. Functions belong in `lib` and constants in `values`"
       ) exported;
 
       exported = exports builders self;
@@ -371,7 +371,7 @@ let
   */
   root = {
     kind = "scope";
-    address = locally "root";
+    address = local "root";
     name = "root";
     id = "root";
   };
@@ -412,7 +412,7 @@ let
   nameScope =
     address: position: definition:
     let
-      name = display address;
+      name = show address;
     in
     lib.seq (known "scope `${name}`" [ ] definition) (
       lib.fix (self: {
@@ -509,7 +509,7 @@ let
   stated =
     kind: address: position: definition: fields: extra:
     let
-      name = display address;
+      name = show address;
 
       record =
         if lib.isAttrs definition then
@@ -608,7 +608,7 @@ let
   nameUnit = address: _: definition: {
     kind = "unit";
     inherit address definition;
-    name = display address;
+    name = show address;
     input = { };
     __functor =
       self: input:
@@ -643,7 +643,7 @@ let
   nameGroup = address: _: definition: {
     kind = "group";
     inherit address definition;
-    name = display address;
+    name = show address;
     input = { };
     __functor =
       self: input:
@@ -667,7 +667,7 @@ let
   nameInstance = address: scopes: definition: {
     kind = "instance";
     inherit address scopes definition;
-    name = display address;
+    name = show address;
     input = { };
     members = [ ];
     __functor =
@@ -750,7 +750,7 @@ let
         [ member ]
       else
         let
-          where = show (locate context member);
+          where = show-trail (locate context member);
           declared = record where "group" (declarations member.name member.definition);
           input = validate "${where}: input" (types.from (declared.type or { })) member.input;
 
@@ -774,7 +774,7 @@ let
   */
   ignore =
     fact:
-    nameUnit (locally "ignore `${(named "rhizome: `ignore`" fact).name}`") null {
+    nameUnit (local "ignore `${(named "rhizome: `ignore`" fact).name}`") null {
       uses.ignored = fact;
     };
 
@@ -918,7 +918,7 @@ let
   evaluateEmission =
     context: emission:
     let
-      where = show context.path;
+      where = show-trail context.path;
       fact = named "rhizome: ${where}: provides" emission.fact;
     in
     {
@@ -947,10 +947,10 @@ let
     let
       path = locate context node;
       file = node.file or null;
-      where = show path;
+      where = show-trail path;
 
       declared = record where "unit" (declarations node.name node.definition);
-      uses = lib.mapAttrs (local: named "rhizome: ${where}: uses `${local}`") (declared.uses or { });
+      uses = lib.mapAttrs (field: named "rhizome: ${where}: uses `${field}`") (declared.uses or { });
 
       input = validate "${where}: input" (types.from (declared.type or { })) node.input;
       provides = (apply node.definition input).provides or [ ];
@@ -1047,7 +1047,7 @@ let
     context: node:
     let
       path = locate context node;
-      where = show path;
+      where = show-trail path;
 
       declared = record where "instance" (declarations node.name node.definition);
       scopes = map (named "rhizome: ${where}: scope") node.scopes;
@@ -1138,7 +1138,7 @@ let
         && lib.all (member: member.check) members
         && (
           unread == null
-          || throw "rhizome: ${show (lib.head unread.entries).path}: provides `${unread.fact.name}`, which nothing in ${where} uses"
+          || throw "rhizome: ${show-trail (lib.head unread.entries).path}: provides `${unread.fact.name}`, which nothing in ${where} uses"
         )
         && (
           miscounted == null
@@ -1150,7 +1150,7 @@ let
               "nothing in ${where} provides"
             else
               "is a fact but is stated ${toString (lib.length found)} times in ${where} (by ${
-                lib.concatMapStringsSep ", " (entry: show entry.path) found
+                lib.concatMapStringsSep ", " (entry: show-trail entry.path) found
               })"
           }"
         );
@@ -1168,7 +1168,7 @@ let
   evaluate =
     context: member:
     let
-      node = named "rhizome: ${show context.path}" member;
+      node = named "rhizome: ${show-trail context.path}" member;
     in
     if node ? __emission then
       evaluateEmission context node
@@ -1177,7 +1177,7 @@ let
     else if (node.kind or null) == "unit" then
       evaluateUnit context node
     else
-      throw "rhizome: ${show context.path}: a member must be a unit, a group, an instance, or an emission, got ${
+      throw "rhizome: ${show-trail context.path}: a member must be a unit, a group, an instance, or an emission, got ${
         if (node.kind or null) != null then "a ${node.kind}" else builtins.typeOf node
       }";
 
@@ -1209,7 +1209,7 @@ let
     tree:
     let
       reachable = [ root ] ++ scopes;
-      top = nameInstance (locally name) reachable { } { } (lib.toList tree);
+      top = nameInstance (local name) reachable { } { } (lib.toList tree);
 
       result = evaluateInstance {
         path = [ ];

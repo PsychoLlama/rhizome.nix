@@ -46,8 +46,6 @@ rhizome: root: args:
 let
   units = directory root [ ];
 
-  show = lib.concatStringsSep ".";
-
   /**
     What a file returns: an attrset to name, never one definition.
 
@@ -109,7 +107,9 @@ let
       twice = lib.findFirst (name: lib.count (other: other == name) names > 1) null names;
     in
     if twice != null then
-      throw "rhizome: `${show (segments ++ [ twice ])}` is defined twice in ${toString path}"
+      throw "rhizome: `${
+        lib.concatStringsSep "." (segments ++ [ twice ])
+      }` is defined twice in ${toString path}"
     else
       lib.listToAttrs children // own;
 in

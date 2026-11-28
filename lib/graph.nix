@@ -4,16 +4,8 @@
 { lib, address }:
 
 let
-  /**
-    A trail as one string. It identifies a node in the graph.
-
-    # Type
-
-    ```
-    join :: [Step] -> String
-    ```
-  */
-  join = address.show-trail;
+  # A trail as one string identifies a node in the graph.
+  inherit (address) show-trail;
 
   /**
     A string as a quoted Graphviz id.
@@ -53,7 +45,9 @@ in
   */
   text =
     routes:
-    lib.unique (map (route: "${route.fact.name}: ${join route.from} -> ${join route.to}") routes);
+    lib.unique (
+      map (route: "${route.fact.name}: ${show-trail route.from} -> ${show-trail route.to}") routes
+    );
 
   /**
     A Graphviz graph. Instances are boxes, nodes are units, and an edge is
@@ -93,7 +87,7 @@ in
         lib.listToAttrs (
           lib.concatMap (
             route:
-            map (trail: lib.nameValuePair (join trail) trail) [
+            map (trail: lib.nameValuePair (show-trail trail) trail) [
               route.from
               route.to
             ]
@@ -109,13 +103,13 @@ in
       isInstance = path: lib.elem path instances;
       within = parent: path: lib.init path == parent;
 
-      node = path: style: "${quote (join path)} [label=${quote (label path)}${style}];";
+      node = path: style: "${quote (show-trail path)} [label=${quote (label path)}${style}];";
 
       cluster =
         indent: path:
         lib.concatStringsSep "\n" (
           [
-            "${indent}subgraph ${quote "cluster ${join path}"} {"
+            "${indent}subgraph ${quote "cluster ${show-trail path}"} {"
             "${indent}  label=${quote (label path)};"
           ]
           ++ lib.optional (lib.elem path paths) "${indent}  ${node path ", shape=plaintext"}"
@@ -127,24 +121,31 @@ in
         );
 
       # Routes between the same two nodes are drawn as one edge.
-      edges = lib.mapAttrsToList (
-        _: group:
-        let
-          inherit (lib.head group) from to single;
-          facts = lib.concatStringsSep "\\n" (
-            lib.unique (
-              map (
-                route:
-                escape (display {
-                  inherit (route.fact) address;
-                  label = null;
-                })
-              ) group
-            )
+      edges =
+        lib.mapAttrsToList
+          (
+            _: group:
+            let
+              inherit (lib.head group) from to single;
+              facts = lib.concatStringsSep "\\n" (
+                lib.unique (
+                  map (
+                    route:
+                    escape (display {
+                      inherit (route.fact) address;
+                      label = null;
+                    })
+                  ) group
+                )
+              );
+            in
+            "  ${quote (show-trail from)} -> ${quote (show-trail to)} [label=\"${facts}\"${lib.optionalString single ", style=dashed, color=gray50, fontcolor=gray50"}];"
+          )
+          (
+            lib.groupBy (
+              route: "${show-trail route.from}\n${show-trail route.to}\n${toString route.single}"
+            ) routes
           );
-        in
-        "  ${quote (join from)} -> ${quote (join to)} [label=\"${facts}\"${lib.optionalString single ", style=dashed, color=gray50, fontcolor=gray50"}];"
-      ) (lib.groupBy (route: "${join route.from}\n${join route.to}\n${toString route.single}") routes);
     in
     lib.concatStringsSep "\n" (
       [
