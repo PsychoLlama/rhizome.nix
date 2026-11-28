@@ -1030,8 +1030,7 @@ let
         ] declared
         && lib.all (outside context where "uses") (lib.attrValues uses)
         && lib.all (outside context where "provides") provided
-        && lib.all (countable where) emissions
-        && lib.all (emission: emission ? fact) emissions;
+        && lib.all (countable where) emissions;
     };
 
   /**
@@ -1052,14 +1051,13 @@ let
 
       declared = record where "instance" (declarations node.name node.definition);
       scopes = map (named "rhizome: ${where}: scope") node.scopes;
-      here = scope: lib.any (started: started.id == scope.id) scopes;
+      here = scope: has scope scopes;
 
       input = validate "${where}: input" (types.from (declared.type or { })) node.input;
 
       inside = {
         inherit path;
         file = node.file or null;
-        scopes = context.scopes ++ scopes;
         pools = context.pools // lib.listToAttrs (map (scope: lib.nameValuePair scope.id read) scopes);
       };
 
@@ -1216,7 +1214,6 @@ let
       result = evaluateInstance {
         path = [ ];
         file = null;
-        scopes = [ ];
         pools = { };
       } top;
 
