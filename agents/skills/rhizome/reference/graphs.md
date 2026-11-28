@@ -33,4 +33,4 @@ display = { address, label }: lib.last address.path;
 ## Usage
 
 - Expose the text as a flake output and pipe it to Graphviz: `nix eval --raw .#graph | dot -Tsvg > graph.svg`.
-- A route is `{ fact, from, to, single }`, where `from` and `to` are lists of `{ address, label }` steps. Other renderings are ordinary Nix; `rhizome.address` has the helpers.
+- A route is `{ fact, from, to, single }`, where `from` and `to` are lists of `{ address, label }` steps. An address is `{ namespace, path, name }`. Other renderings are ordinary Nix.

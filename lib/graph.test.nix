@@ -1,17 +1,19 @@
 { lib, rhizome, ... }:
 
 let
+  address = import ./address.nix { inherit lib; };
+
   inherit (rhizome) graph;
 
   # Routes hold data, not strings: an address for the fact, and a trail
   # for each end.
   named = name: {
-    address = rhizome.address.local name;
+    address = address.local name;
     inherit name;
   };
 
   trail = map (name: {
-    address = rhizome.address.local name;
+    address = address.local name;
     label = null;
   });
 
@@ -132,7 +134,7 @@ in
 
         from = [
           {
-            address = rhizome.address.local "root";
+            address = address.local "root";
             label = null;
           }
           {

@@ -13,14 +13,13 @@ let
   };
 
   /**
-    Everything rhizome exports: the definitions in `core.nix`, the `types`,
-    `graph` and `address` namespaces, and `load`.
+    Everything rhizome exports: the definitions in `core.nix`, the `types`
+    and `graph` namespaces, and `load`.
   */
   rhizome = core // {
     inherit
       types
       graph
-      address
       ;
     load = import ./load.nix { inherit lib; } rhizome;
   };

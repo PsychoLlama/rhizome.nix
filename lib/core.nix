@@ -1279,8 +1279,8 @@ let
         that reaches a reader. What reaches the root is read by the caller.
 
         Nothing here is rendered. `fact` is `{ address, name }`, and
-        `from` and `to` are trails: see `rhizome.address`. `rhizome.graph`
-        draws them.
+        `from` and `to` are trails: a `{ address, label }` step per
+        instance on the way down, then the node. `rhizome.graph` draws them.
       */
       routes =
         result.routes

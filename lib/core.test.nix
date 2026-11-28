@@ -1,6 +1,8 @@
 { lib, rhizome, ... }:
 
 let
+  address = import ./address.nix { inherit lib; };
+
   t = rhizome.types;
 
   # Tests make things one at a time. Each is a module of one.
@@ -650,7 +652,7 @@ in
       });
     in
     {
-      expr = map (route: rhizome.address.show-trail route.from) (rhizome.eval { } (shout { })).routes;
+      expr = map (route: address.show-trail route.from) (rhizome.eval { } (shout { })).routes;
       expected = [ "root > shout[hey]" ];
     };
 
@@ -878,7 +880,7 @@ in
 
       from = [
         {
-          address = rhizome.address.local "root";
+          address = address.local "root";
           label = null;
         }
         {
@@ -889,7 +891,7 @@ in
 
       to = [
         {
-          address = rhizome.address.local "root";
+          address = address.local "root";
           label = null;
         }
         {
