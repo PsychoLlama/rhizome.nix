@@ -854,11 +854,11 @@ let
       # until none can be dropped leaves exactly the edges on a loop.
       prune =
         edges:
-        lib.filter (
-          edge:
-          lib.any (other: other.to.id == edge.from.id) edges
-          && lib.any (other: other.from.id == edge.to.id) edges
-        ) edges;
+        let
+          from = lib.listToAttrs (map (edge: lib.nameValuePair edge.from.id null) edges);
+          to = lib.listToAttrs (map (edge: lib.nameValuePair edge.to.id null) edges);
+        in
+        lib.filter (edge: to ? ${edge.from.id} && from ? ${edge.to.id}) edges;
 
       looping = lib.converge prune edges;
     in
