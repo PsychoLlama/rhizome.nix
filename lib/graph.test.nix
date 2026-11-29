@@ -2,7 +2,7 @@
 
 let
   address = import ./address.nix { inherit lib; };
-  graph = import ./graph.nix { inherit lib address; };
+  graph = import ./graph.nix { inherit lib; };
 
   step = name: {
     address = address.local name;
@@ -30,59 +30,70 @@ let
     "team"
     "receiver"
   ];
+
+  # A node as its trail's names and whether it holds others.
+  brief = node: {
+    at = map (step: step.address.name) node.trail;
+    inherit (node) instance;
+  };
 in
 
 {
   # An instance nothing flows to or from is still a node: it holds others.
   testNodesAreEveryEndAndTheInstancesAboveThem = {
-    expr = map (node: removeAttrs node [ "trail" ]) (graph [ (route "message" sender receiver) ]).nodes;
+    expr = map brief (graph [ (route "message" sender receiver) ]).nodes;
 
     expected = [
       {
-        id = "root";
-        parent = null;
+        at = [ "root" ];
         instance = true;
       }
       {
-        id = "root > team";
-        parent = "root";
+        at = [
+          "root"
+          "team"
+        ];
         instance = true;
       }
       {
-        id = "root > team > receiver";
-        parent = "root > team";
+        at = receiver;
         instance = false;
       }
       {
-        id = "root > team > sender";
-        parent = "root > team";
+        at = sender;
         instance = false;
       }
     ];
   };
 
+  # A trail stays data, so a rendering can spell it however it likes.
   testNodeKeepsItsTrail = {
     expr = (lib.last (graph [ (route "message" sender receiver) ]).nodes).trail;
     expected = map step sender;
   };
 
-  testParallelRoutesShareAnEdge = {
+  testEdgesAreOnePerRoute = {
     expr =
       (graph [
         (route "message" sender receiver)
-        (route "reply" sender receiver)
-        (route "reply" sender receiver)
+        (route "prefix" [ "root" "team" ] sender // { single = true; })
       ]).edges;
 
     expected = [
       {
-        from = "root > team > sender";
-        to = "root > team > receiver";
+        fact = address.local "message";
         single = false;
-        facts = [
-          (address.local "message")
-          (address.local "reply")
+        from = map step sender;
+        to = map step receiver;
+      }
+      {
+        fact = address.local "prefix";
+        single = true;
+        from = map step [
+          "root"
+          "team"
         ];
+        to = map step sender;
       }
     ];
   };
@@ -104,37 +115,27 @@ in
           }
         ];
       in
-      map (node: node.id)
+      map (node: (lib.last node.trail).address.namespace)
         (graph [
           (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
           (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
         ]).nodes;
 
     expected = [
-      "root"
-      "root > /lab:services.unit"
-      "root > /office:services.unit"
-    ];
-  };
-
-  # A single value and a collection are drawn apart, so they are kept apart.
-  testSingleValuesGetTheirOwnEdge = {
-    expr =
-      map (edge: edge.single)
-        (graph [
-          (route "message" sender receiver)
-          (route "prefix" sender receiver // { single = true; })
-        ]).edges;
-
-    expected = [
-      false
-      true
+      null
+      "/lab"
+      "/office"
     ];
   };
 
   # Renderings serialize it, so nothing in it may be a function.
   testGraphIsPlainData = {
-    expr = lib.isString (lib.strings.toJSON (graph [ (route "message" sender receiver) ]));
+    expr =
+      let
+        result = graph [ (route "message" sender receiver) ];
+      in
+      lib.fromJSON (lib.strings.toJSON result) == result;
+
     expected = true;
   };
 

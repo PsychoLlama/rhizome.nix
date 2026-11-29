@@ -25,33 +25,25 @@
   lib,
   address,
   graph,
+  graphviz,
 }:
 
 let
   /**
-    A string as a quoted Graphviz id.
+    A trail as a Graphviz id. Two trees may each have a `services.dns.unit`,
+    and they are not the same node, so the namespace is part of it.
 
     # Type
 
     ```
-    quote :: String -> String
+    id :: [Step] -> String
     ```
   */
-  quote = text: ''"${escape text}"'';
-
-  /**
-    A string made safe to sit inside a quoted Graphviz id.
-
-    # Type
-
-    ```
-    escape :: String -> String
-    ```
-  */
-  escape = lib.escape [
-    ''"''
-    "\\"
-  ];
+  id = lib.concatMapStringsSep " > " (
+    step:
+    lib.optionalString (step.address.namespace != null) "${toString step.address.namespace}:"
+    + address.show-step step
+  );
 in
 
 {
@@ -59,69 +51,115 @@ in
 }:
 routes:
 let
-  inherit (graph routes) nodes edges;
+  inherit (graph routes) edges;
 
-  # The nodes inside each instance, by its id.
-  children = lib.groupBy (node: node.parent) (lib.filter (node: node.parent != null) nodes);
+  nodes = map (node: node // { id = id node.trail; }) (graph routes).nodes;
+
+  # The nodes inside each instance, by its id. Those at the top are under
+  # the id of the empty trail.
+  children = lib.groupBy (node: id (lib.init node.trail)) nodes;
 
   # The ids of nodes an edge touches. The rest are there only to hold others.
   ends = lib.genAttrs (lib.concatMap (edge: [
-    edge.from
-    edge.to
+    (id edge.from)
+    (id edge.to)
   ]) edges) (_: true);
 
   # What a node or an instance is printed as: its own step, without
   # the instances above it.
-  label = node: quote (display (lib.last node.trail));
+  label = node: display (lib.last node.trail);
 
-  box = node: style: "${quote node.id} [label=${label node}${style}];";
+  box = attrs: node: {
+    inherit (node) id;
+    attrs = {
+      label = label node;
+    }
+    // attrs;
+  };
 
-  draw = indent: node: if node.instance then cluster indent node else "${indent}${box node ""}";
+  # What is drawn inside an instance, or at the top: a node for each unit
+  # and a cluster for each instance.
+  inside =
+    parent:
+    let
+      found = lib.partition (node: node.instance) (children.${parent} or [ ]);
+    in
+    {
+      nodes = map (box { }) found.wrong;
+      subgraphs = map cluster found.right;
+    };
 
   cluster =
-    indent: node:
+    node:
     let
-      inside = lib.partition (child: child.instance) children.${node.id};
+      within = inside node.id;
     in
-    lib.concatStringsSep "\n" (
-      [
-        "${indent}subgraph ${quote "cluster ${node.id}"} {"
-        "${indent}  label=${label node};"
-      ]
-      ++ lib.optional (ends ? ${node.id}) "${indent}  ${box node ", shape=plaintext"}"
-      ++ map (draw "${indent}  ") (inside.wrong ++ inside.right)
-      ++ [ "${indent}}" ]
-    );
+    {
+      name = "cluster ${node.id}";
+      attrs.label = label node;
+      nodes = lib.optional (ends ? ${node.id}) (box { shape = "plaintext"; } node) ++ within.nodes;
+      inherit (within) subgraphs;
+    };
 
+  # Routes between the same two nodes are drawn as one edge.
   arrow =
-    edge:
+    group:
     let
-      facts = lib.concatStringsSep "\\n" (
-        lib.unique (
-          map (
-            fact:
-            escape (display {
-              address = fact;
-              label = null;
-            })
-          ) edge.facts
-        )
-      );
+      inherit (lib.head group) from to single;
     in
-    "  ${quote edge.from} -> ${quote edge.to} [label=\"${facts}\"${lib.optionalString edge.single ", style=dashed, color=gray50, fontcolor=gray50"}];";
+    {
+      from = id from;
+      to = id to;
+
+      attrs = {
+        label = lib.concatStringsSep "\n" (
+          lib.unique (
+            map (
+              edge:
+              display {
+                address = edge.fact;
+                label = null;
+              }
+            ) group
+          )
+        );
+      }
+      // lib.optionalAttrs single {
+        style = "dashed";
+        color = "gray50";
+        fontcolor = "gray50";
+      };
+    };
 in
-lib.concatStringsSep "\n" (
-  [
-    "digraph rhizome {"
-    "  rankdir=LR;"
-    "  node [shape=box, style=rounded, fontname=\"sans-serif\"];"
-    "  edge [fontname=\"sans-serif\", fontsize=10];"
-    "  graph [fontname=\"sans-serif\", style=rounded, color=gray60];"
-  ]
-  ++ map (draw "  ") (lib.filter (node: node.parent == null) nodes)
-  ++ map arrow edges
-  ++ [
-    "}"
-    ""
-  ]
+graphviz.digraph (
+  inside (id [ ])
+  // {
+    name = "rhizome";
+    attrs.rankdir = "LR";
+
+    defaults = {
+      node = {
+        shape = "box";
+        style = "rounded";
+        fontname = "sans-serif";
+      };
+
+      edge = {
+        fontname = "sans-serif";
+        fontsize = 10;
+      };
+
+      graph = {
+        fontname = "sans-serif";
+        style = "rounded";
+        color = "gray60";
+      };
+    };
+
+    edges = map arrow (
+      lib.attrValues (
+        lib.groupBy (edge: "${id edge.from}\n${id edge.to}\n${lib.boolToString edge.single}") edges
+      )
+    );
+  }
 )

@@ -51,67 +51,91 @@ let
     )
   ];
 
-  dot = render.dot { } routes;
+  # The lines of a document that mention `text`, without their indentation.
+  lines =
+    text: document: map lib.trim (lib.filter (lib.hasInfix text) (lib.splitString "\n" document));
 in
 
 {
-  # Instances are clusters, nested as the tree is.
-  testDotNestsInstances = {
-    expr = map (text: lib.hasInfix text dot) [
-      ''subgraph "cluster root" {''
-      ''subgraph "cluster root > team" {''
-      ''"root > team > sender" [label="sender"];''
-    ];
+  # Instances are clusters, nested as the tree is. One that writes a value
+  # is also a node in its own cluster. Routes between the same two nodes
+  # share an edge, and single values are dashed.
+  testDot = {
+    expr = render.dot { } routes;
 
-    expected = [
-      true
-      true
-      true
-    ];
+    expected = ''
+      digraph "rhizome" {
+        rankdir="LR";
+        edge [fontname="sans-serif", fontsize="10"];
+        graph [color="gray60", fontname="sans-serif", style="rounded"];
+        node [fontname="sans-serif", shape="box", style="rounded"];
+        subgraph "cluster root" {
+          label="root";
+          "root" [label="root", shape="plaintext"];
+          subgraph "cluster root > team" {
+            label="team";
+            "root > team" [label="team", shape="plaintext"];
+            "root > team > receiver" [label="receiver"];
+            "root > team > sender" [label="sender"];
+          }
+        }
+        "root > team" -> "root > team > sender" [color="gray50", fontcolor="gray50", label="prefix", style="dashed"];
+        "root > team > receiver" -> "root" [label="report"];
+        "root > team > sender" -> "root > team > receiver" [label="message\nreply"];
+      }
+    '';
   };
 
   # A project decides what is printed. Where a node is stays its identity.
   testDotPrintsWhatDisplaySays = {
+    expr = lines "sender" (
+      render.dot { display = { address, label }: lib.toUpper address.name; } routes
+    );
+
+    expected = [
+      ''"root > team > sender" [label="SENDER"];''
+      ''"root > team" -> "root > team > sender" [color="gray50", fontcolor="gray50", label="PREFIX", style="dashed"];''
+      ''"root > team > sender" -> "root > team > receiver" [label="MESSAGE\nREPLY"];''
+    ];
+  };
+
+  # Two projects may use one name. Their nodes are told apart by where they
+  # were loaded from.
+  testDotKeepsNamespacesApart = {
     expr =
       let
-        loud = render.dot { display = { address, label }: lib.toUpper address.name; } routes;
+        from = namespace: [
+          {
+            address = address.local "root";
+            label = null;
+          }
+          {
+            address = {
+              inherit namespace;
+              path = [ "services" ];
+              name = "unit";
+            };
+            label = null;
+          }
+        ];
       in
-      map (text: lib.hasInfix text loud) [
-        ''subgraph "cluster root > team" {''
-        ''"root > team > sender" [label="SENDER"];''
-        ''[label="MESSAGE\nREPLY"];''
-      ];
+      lines "[label=\"services.unit\"]" (
+        render.dot { } [
+          (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
+          (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
+        ]
+      );
 
     expected = [
-      true
-      true
-      true
-    ];
-  };
-
-  # Routes between the same two nodes share an edge.
-  testDotMergesParallelRoutes = {
-    expr = lib.hasInfix ''"root > team > sender" -> "root > team > receiver" [label="message\nreply"];'' dot;
-    expected = true;
-  };
-
-  # An instance that writes a value appears as a node in its own cluster, and
-  # single values are dashed.
-  testDotDrawsInstanceWritersAndSingleValues = {
-    expr = map (text: lib.hasInfix text dot) [
-      ''"root > team" [label="team", shape=plaintext];''
-      ''"root > team" -> "root > team > sender" [label="prefix", style=dashed''
-    ];
-
-    expected = [
-      true
-      true
+      ''"root > /lab:services.unit" [label="services.unit"];''
+      ''"root > /office:services.unit" [label="services.unit"];''
     ];
   };
 
   testDotOfNothingIsAnEmptyGraph = {
     expr =
-      lib.hasPrefix "digraph rhizome {" (render.dot { } [ ]) && lib.hasSuffix "}\n" (render.dot { } [ ]);
+      lib.hasPrefix ''digraph "rhizome" {'' (render.dot { } [ ])
+      && lines "->" (render.dot { } [ ]) == [ ];
     expected = true;
   };
 }

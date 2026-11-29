@@ -6,8 +6,16 @@
   lib,
   address,
   graph,
+  graphviz,
 }:
 
 {
-  dot = import ./dot.nix { inherit lib address graph; };
+  dot = import ./dot.nix {
+    inherit
+      lib
+      address
+      graph
+      graphviz
+      ;
+  };
 }
