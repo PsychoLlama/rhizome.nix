@@ -4,7 +4,7 @@
 
   An address names a definition: `{ namespace, path, name }`.
 
-  - `namespace`: the tree it was loaded from, or null. Two projects may each
+  - `namespace`: the root it was loaded from, or null. Two projects may each
     have a `services.dns.record`, and they are not the same one.
   - `path`: the module it is in, as a list: `[ "services" "dns" ]`.
   - `name`: what the module calls it.

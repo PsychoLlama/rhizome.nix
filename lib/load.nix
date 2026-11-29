@@ -9,7 +9,7 @@
   Every file is a function, called with the arguments given here plus:
 
   - `types`: `rhizome.types`, for typing input, facts and collections.
-  - `units`: the whole tree, so any unit can reach any other.
+  - `units`: the whole root, so any unit can reach any other.
   - `self`: what this file returns, with its definitions named.
   - `define`: the builders: `define.scope`, `define.fact`,
     `define.collection`, `define.unit` and `define.group`.
