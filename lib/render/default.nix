@@ -9,7 +9,7 @@ let
   graphviz = import ./graphviz.nix { inherit lib; };
 in
 
-{
+rec {
   dot = import ./dot.nix {
     inherit
       lib
@@ -18,4 +18,6 @@ in
       graphviz
       ;
   };
+
+  svg = import ./svg.nix { inherit dot; };
 }
