@@ -18,7 +18,7 @@
   # Type
 
   ```
-  dot :: { display? :: Step -> String } -> [Route] -> String
+  dot :: { routes :: [Route], display? :: Step -> String } -> String
   ```
 */
 {
@@ -47,9 +47,9 @@ let
 in
 
 {
+  routes,
   display ? address.show-step,
 }:
-routes:
 let
   inherit (graph routes) edges;
 

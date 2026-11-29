@@ -3,13 +3,13 @@
 Render the routes of an evaluated tree: who states what for whom.
 
 ```nix
-rhizome.render.dot { } result.routes
+rhizome.render.dot { inherit (result) routes; }
 ```
 
 ## Functions
 
-- `render.dot { display ? … } routes`: a Graphviz document. Instances are boxes, units are nodes, and an edge is labelled with what flows along it.
-- `render.svg { display ? … } routes`: the same graph as a package function, drawn by Graphviz when built. The caller supplies the package set: `pkgs.callPackage (rhizome.render.svg { } result.routes) { }`.
+- `render.dot { routes; display ? …; }`: a Graphviz document. Instances are boxes, units are nodes, and an edge is labelled with what flows along it.
+- `render.svg`: the same graph as a package function, drawn by Graphviz when built. It takes what `dot` takes, and the caller supplies the package set: `pkgs.callPackage rhizome.render.svg { inherit (result) routes; }`.
 
 ## Choosing what is printed
 
@@ -31,6 +31,6 @@ display = { address, label }: lib.last address.path;
 
 ## Usage
 
-- Expose the picture as a package: `packages.graph = pkgs.callPackage (rhizome.render.svg { } result.routes) { };`. `nix build .#graph` leaves the SVG at `result`.
+- Expose the picture as a package: `packages.graph = pkgs.callPackage rhizome.render.svg { inherit (result) routes; };`. `nix build .#graph` leaves the SVG at `result`.
 - For another format, expose the text of `render.dot` and pipe it to Graphviz: `nix eval --raw .#graph | dot -Tpng > graph.png`.
 - A route is `{ fact, from, to, single }`, where `from` and `to` are lists of `{ address, label }` steps. An address is `{ namespace, path, name }`. Other renderings are ordinary Nix.

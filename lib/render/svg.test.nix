@@ -31,7 +31,8 @@ let
   display = { address, ... }: lib.toUpper address.name;
 
   # What the package function hands the builder, with nothing built.
-  package = render.svg { inherit display; } routes {
+  package = render.svg {
+    inherit routes display;
     runCommand = name: env: script: { inherit name env script; };
     graphviz = "graphviz";
   };
@@ -40,10 +41,12 @@ in
 {
   # The package set is the caller's, in the shape `callPackage` fills.
   "test svg asks for the packages it needs" = {
-    expr = lib.functionArgs (render.svg { } routes);
+    expr = lib.functionArgs render.svg;
     expected = {
       runCommand = false;
       graphviz = false;
+      routes = false;
+      display = true;
     };
   };
 
@@ -56,7 +59,7 @@ in
   # The same document `dot` prints, options included.
   "test svg draws the dot document" = {
     expr = package.env.document;
-    expected = render.dot { inherit display; } routes;
+    expected = render.dot { inherit routes display; };
   };
 
   "test svg runs graphviz" = {

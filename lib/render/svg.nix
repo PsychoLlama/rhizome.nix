@@ -1,28 +1,31 @@
 /**
-  The Graphviz graph of `dot`, drawn as an SVG by a derivation. It takes
-  the same arguments as `dot` and returns a package function, so the
-  package set is the caller's:
+  The Graphviz graph of `dot`, drawn as an SVG by a derivation. It is a
+  package function taking what `dot` takes, so the package set is the
+  caller's:
 
-      packages.graph = pkgs.callPackage (rhizome.render.svg { } result.routes) { };
+      packages.graph = pkgs.callPackage rhizome.render.svg { inherit (result) routes; };
 
   `nix build .#graph` then leaves the picture at `result`.
 
   # Type
 
   ```
-  svg :: { display? :: Step -> String } -> [Route] -> { runCommand, graphviz } -> Derivation
+  svg :: { runCommand, graphviz, routes :: [Route], display? :: Step -> String } -> Derivation
   ```
 */
-{ dot }:
+{ address, dot }:
 
-options: routes:
-
-{ runCommand, graphviz }:
+{
+  runCommand,
+  graphviz,
+  routes,
+  display ? address.show-step,
+}:
 
 runCommand "graph.svg"
   {
     nativeBuildInputs = [ graphviz ];
-    document = dot options routes;
+    document = dot { inherit routes display; };
     passAsFile = [ "document" ];
   }
   ''

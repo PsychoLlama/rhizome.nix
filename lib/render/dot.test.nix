@@ -61,7 +61,7 @@ in
   # is also a node in its own cluster. Routes between the same two nodes
   # share an edge, and single values are dashed.
   testDot = {
-    expr = render.dot { } routes;
+    expr = render.dot { inherit routes; };
 
     expected = ''
       digraph "rhizome" {
@@ -90,7 +90,10 @@ in
   # A project decides what is printed. Where a node is stays its identity.
   testDotPrintsWhatDisplaySays = {
     expr = lines "sender" (
-      render.dot { display = { address, label }: lib.toUpper address.name; } routes
+      render.dot {
+        inherit routes;
+        display = { address, label }: lib.toUpper address.name;
+      }
     );
 
     expected = [
@@ -121,10 +124,12 @@ in
         ];
       in
       lines "[label=\"services.unit\"]" (
-        render.dot { } [
-          (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
-          (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
-        ]
+        render.dot {
+          routes = [
+            (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
+            (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
+          ];
+        }
       );
 
     expected = [
@@ -135,8 +140,8 @@ in
 
   testDotOfNothingIsAnEmptyGraph = {
     expr =
-      lib.hasPrefix ''digraph "rhizome" {'' (render.dot { } [ ])
-      && lines "->" (render.dot { } [ ]) == [ ];
+      lib.hasPrefix ''digraph "rhizome" {'' (render.dot { routes = [ ]; })
+      && lines "->" (render.dot { routes = [ ]; }) == [ ];
     expected = true;
   };
 }

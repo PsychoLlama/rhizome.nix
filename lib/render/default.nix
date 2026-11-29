@@ -19,5 +19,5 @@ rec {
       ;
   };
 
-  svg = import ./svg.nix { inherit dot; };
+  svg = import ./svg.nix { inherit address dot; };
 }
