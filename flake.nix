@@ -21,13 +21,17 @@
       );
 
       rhizome = import ./lib { inherit lib; };
+      roots = import ./roots { inherit lib rhizome; };
 
       /**
         Tests live beside the file they cover: `core.nix` is tested by
         `core.test.nix`.
       */
       testFiles = lib.filter (file: lib.hasSuffix ".test.nix" (toString file)) (
-        lib.filesystem.listFilesRecursive ./lib
+        lib.concatMap lib.filesystem.listFilesRecursive [
+          ./lib
+          ./roots
+        ]
       );
 
       /**
@@ -57,6 +61,16 @@
       lib = rhizome;
 
       /**
+        Roots for what most configurations share, built against this
+        flake's nixpkgs `lib`. Include their units and state their facts
+        like any other root's: `inputs.rhizome.roots.flake.unit`.
+
+        A consumer publishes its own under `rhizome.roots`. These sit at
+        the top so that nobody writes `rhizome.rhizome`.
+      */
+      inherit roots;
+
+      /**
         Agent skills, each a directory with a `SKILL.md` index. They
         ship with the flake, so a consumer's lock file pins the
         documentation to the library it describes. Link one wherever the
@@ -76,7 +90,7 @@
         evaluation, so not per-system.
       */
       libTests = lib.listToAttrs (
-        map (file: lib.nameValuePair (testName file) (import file { inherit lib rhizome; })) testFiles
+        map (file: lib.nameValuePair (testName file) (import file { inherit lib rhizome roots; })) testFiles
       );
 
       checks = eachSystem (
