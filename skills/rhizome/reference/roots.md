@@ -1,0 +1,77 @@
+# roots
+
+Roots that ship with rhizome, for what most configurations share. They are the flake's `roots` output, built against its nixpkgs `lib`.
+
+```nix
+inherit (inputs.rhizome.roots) flake nixpkgs;
+```
+
+- Use them like any other root: include their units, state their facts, scope your own definitions to their scopes.
+- Pass them to `load` so unit files can reach them: `rhizome.lib.load ./units { inherit lib flake nixpkgs; }`.
+
+## nixpkgs
+
+One package set, and what shapes it.
+
+- `nixpkgs.scope`: whatever owns one package set, such as a machine or one system of a flake.
+- `nixpkgs.instance { source; system; } [ … ]`: builds one set for everything inside. `source` is a path or a flake input.
+- `nixpkgs.set`: the set, `pkgs`. Something inside must read it.
+- `nixpkgs.overlays`: a collection of overlays, applied in the order stated.
+- `nixpkgs.config.unfree-packages`: a collection of names of unfree packages to allow.
+- `nixpkgs.source`, `nixpkgs.system`: facts the instance states. Readable inside it.
+- `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `system`.
+- A unit that adds an overlay or allows a package cannot also read `set`: the set would depend on itself.
+
+## flake
+
+A flake's outputs, stated by units. The flake evaluates one tree and returns `collect flake.output`.
+
+```nix
+outputs = inputs:
+  let
+    inherit (inputs.rhizome.roots) flake;
+
+    units = inputs.rhizome.lib.load ./units {
+      inherit (inputs.nixpkgs) lib;
+      inherit (inputs.rhizome.roots) flake nixpkgs;
+    };
+
+    tree = inputs.rhizome.lib.eval { name = "example"; } [
+      (flake.inputs inputs)
+      (flake.root { inherit units; })
+      flake.unit
+
+      (map (
+        system:
+        flake.per-system.instance {
+          source = inputs.nixpkgs;
+          inherit system;
+        } [ units.packages.unit ]
+      ) [ "x86_64-linux" "aarch64-darwin" ])
+    ];
+  in
+  tree.collect flake.output;
+```
+
+### Anywhere
+
+- `flake.output`: a collection of anything a flake returns, such as `{ checks.x86_64-linux.lint = …; }`. Statements merge. Use it for outputs with no collection of their own, such as `homeConfigurations`.
+- `flake.inputs`: a fact holding the flake's `inputs`. State it at the top.
+- `flake.overlay`: `overlays`, by name: `(flake.overlay { default = final: prev: { … }; })`.
+- `flake.nixos-configuration`: `nixosConfigurations`, by name.
+- `flake.template`: `templates`, by name, each `{ description; path; }`.
+- `flake.root`: `rhizome.roots`, by name. See [load](./load.md).
+- `flake.unit`: reads those four and states them as `flake.output`. Include it once, at the top.
+
+### Per system
+
+- `flake.per-system.instance { source; system; } [ … ]`: one system of the flake. It is an instance of `nixpkgs.scope`, so everything under [nixpkgs](#nixpkgs) works inside it.
+- `flake.per-system.package`: `packages.<system>`, by name: `(flake.per-system.package { hello = pkgs.hello; })`.
+- `flake.per-system.dev-shell`: `devShells.<system>`, by name.
+- Any other per-system output is stated as `flake.output`, with the system read from `nixpkgs.system`.
+
+### Rules
+
+- An output is stated once. Two statements of `packages.x86_64-linux.hello`, or of one overlay name, are an error naming both files.
+- Statements of `flake.output` merge down to the first derivation, typed value such as a NixOS configuration, or value that is not an attrset.
+- `flake.lib.combine path` is the `combine` for a by-name collection of your own, bound for `path` in the outputs.

@@ -1,6 +1,6 @@
 ---
 name: rhizome
-description: Documentation for rhizome.nix, a Nix library that composes configuration from units connected by typed facts and collections. Load when reading or writing code that uses `define.unit`, `define.fact`, `define.collection`, `define.group`, `define.scope`, `scope.instance`, `rhizome.load` or `rhizome.eval`, when deciding how to structure or configure a unit, or when an error starts with `rhizome:`.
+description: Documentation for rhizome.nix, a Nix library that composes configuration from units connected by typed facts and collections. Load when reading or writing code that uses `define.unit`, `define.fact`, `define.collection`, `define.group`, `define.scope`, `scope.instance`, `rhizome.load`, `rhizome.eval` or `rhizome.roots`, when deciding how to structure or configure a unit, or when an error starts with `rhizome:`.
 ---
 
 # Rhizome
@@ -25,6 +25,7 @@ The rest of the library, by function.
 - [load](./reference/load.md): `rhizome.load`. Which files are loaded and skipped, how `default.nix` is treated, and publishing the result for other flakes.
 - [eval](./reference/eval.md): `rhizome.eval`, `collect`, `routes`, `rhizome.discard`. What is checked and when, and what may be collected.
 - [types](./reference/types.md): every validator, closed records and defaults, `fact.type`, `from` and `validate`.
+- [roots](./reference/roots.md): `roots.nixpkgs` and `roots.flake`, the roots that ship with rhizome. Building a package set, and stating a flake's outputs from units.
 - [render](./reference/render.md): `rhizome.render`. Rendering routes as Graphviz, and choosing what is printed.
 
 ## Guides

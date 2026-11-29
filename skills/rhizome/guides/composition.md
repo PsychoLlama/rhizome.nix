@@ -43,3 +43,4 @@ Shapes that recur when a configuration is built from units.
 
 - The tree is evaluated before any package set exists, so a fact cannot carry a package directly.
 - A value that needs one is written where a package set is in scope: inside a module, or as a function of the package set that the reader calls.
+- Or the set is a fact. `roots.nixpkgs` builds one per instance and units inside read it. See [roots](../reference/roots.md).
