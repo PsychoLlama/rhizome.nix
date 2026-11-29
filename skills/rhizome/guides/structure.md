@@ -30,7 +30,7 @@ What belongs where. Rhizome enforces little of this; it is what keeps a tree rea
 
 ## Sharing
 
-- Publish the loaded attrset as the flake output `rhizome.default`. Other flakes compose from it the same way local files do.
+- Publish each loaded attrset as a flake output under `rhizome.roots`, named after its directory. Other flakes compose from it the same way local files do.
 - A unit is easy to take alone when it reads little that other files own.
 - A scope declares nothing about where it sits, so a unit travels to any tree that provides the facts it reads. Publishing the scopes and their instances alongside makes that easy.
 - Settings a consumer would want to change should be reachable. See [configuration](./configuration.md).
