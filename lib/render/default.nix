@@ -9,6 +9,5 @@
 }:
 
 {
-  text = import ./text.nix { inherit lib address; };
   dot = import ./dot.nix { inherit lib address graph; };
 }

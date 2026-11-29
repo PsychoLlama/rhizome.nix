@@ -76,6 +76,13 @@ let
     includes = [ (prefix input.prefix) ];
   });
 
+  # One line per route: what flows, from which node, to which node.
+  flows =
+    tree:
+    map (
+      route: "${route.fact.name}: ${address.show-trail route.from} -> ${address.show-trail route.to}"
+    ) (rhizome.eval { } tree).routes;
+
   reports = tree: (rhizome.eval { } tree).collect report;
 
   failure = msg: {
@@ -907,13 +914,11 @@ in
   };
 
   testRoutes = {
-    expr = rhizome.render.text (
-      (rhizome.eval { } (
-        team { prefix = "hello"; } [
-          sender
-          receiver
-        ]
-      )).routes
+    expr = flows (
+      team { prefix = "hello"; } [
+        sender
+        receiver
+      ]
     );
 
     expected = [
@@ -1196,13 +1201,11 @@ in
       };
     in
     {
-      expr = rhizome.render.text (
-        (rhizome.eval { } (
-          team { prefix = "hi"; } [
-            morning
-            evening
-          ]
-        )).routes
+      expr = flows (
+        team { prefix = "hi"; } [
+          morning
+          evening
+        ]
       );
 
       expected = [

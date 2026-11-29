@@ -3,13 +3,11 @@
 Render the routes of an evaluated tree: who states what for whom.
 
 ```nix
-rhizome.render.text result.routes
 rhizome.render.dot { } result.routes
 ```
 
 ## Functions
 
-- `render.text routes`: one line per route, `fact: from -> to`.
 - `render.dot { display ? … } routes`: a Graphviz document. Instances are boxes, units are nodes, and an edge is labelled with what flows along it.
 
 ## Choosing what is printed
