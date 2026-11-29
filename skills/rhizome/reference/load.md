@@ -9,7 +9,7 @@ units = rhizome.load ./units { inherit inputs lib; };
 ## Signature
 
 - `rhizome.load directory args`: returns the attrset.
-- Every file is a function, called with `args` plus `define`, `self`, `units` and `types`. See [file](../concepts/file.md).
+- Every file is a function, called with `args` plus `define`, `self`, `root` and `types`. See [file](../concepts/file.md).
 
 ## Rules
 

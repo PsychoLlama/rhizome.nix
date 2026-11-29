@@ -4,7 +4,7 @@ A unit file is a function that returns an attrset of definitions. `rhizome.load`
 
 ```nix
 # units/programs/git.nix
-{ types, units, self, define, ... }:
+{ types, root, self, define, ... }:
 
 {
   settings = define.collection { type = types.attrs; };   # programs.git.settings
@@ -19,7 +19,7 @@ A unit file is a function that returns an attrset of definitions. `rhizome.load`
 
 - `define`: the builders. `define.scope`, `define.fact`, `define.collection`, `define.unit`, `define.group`.
 - `self`: what this file returns, with its definitions named.
-- `units`: the whole root, as `load` returns it. Any file reaches any other through it, and itself too: `units.programs.git` is `self`.
+- `root`: the whole root, as `load` returns it. Any file reaches any other through it, and itself too: `root.programs.git` is `self`.
 - `types`: the validators. See [types](../reference/types.md).
 - Whatever `load` was given, such as `lib` and `inputs`. The library itself is passed only if `load` is given it.
 

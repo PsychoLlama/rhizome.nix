@@ -32,11 +32,11 @@ A unit can be made configurable in four ways. They differ in who decides and how
 One program usually wants several at once. Git has one identity, at most one package override, and settings from anyone:
 
 ```nix
-{ lib, types, units, self, define, ... }:
+{ lib, types, root, self, define, ... }:
 
 let
   t = types;
-  inherit (units.platform) home-manager user;
+  inherit (root.platform) home-manager user;
 in
 
 {

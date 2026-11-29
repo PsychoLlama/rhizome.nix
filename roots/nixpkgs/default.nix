@@ -4,7 +4,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -79,7 +79,7 @@ in
       source = self.source;
       system = self.system;
       overlays = self.overlays;
-      inherit (units.config) unfree-packages;
+      inherit (root.config) unfree-packages;
     };
 
     provides =

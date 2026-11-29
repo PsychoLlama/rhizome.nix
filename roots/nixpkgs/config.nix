@@ -3,7 +3,7 @@
 */
 {
   types,
-  units,
+  root,
   define,
   ...
 }:
@@ -13,7 +13,7 @@
     Names of unfree packages to allow.
   */
   unfree-packages = define.collection {
-    scope = units.scope;
+    scope = root.scope;
     type = types.str;
   };
 }

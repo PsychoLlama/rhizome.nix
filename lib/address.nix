@@ -18,7 +18,7 @@
 let
   /**
     An address as one name: `services.dns.record`. It is what you would
-    write after `units.` to reach the definition, so the namespace is left
+    write after `root.` to reach the definition, so the namespace is left
     out.
 
     # Type

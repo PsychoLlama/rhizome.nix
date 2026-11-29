@@ -1257,7 +1257,7 @@ in
 
         file = units.programs.greeter.hello.file == ../tests/fixtures/units/programs/greeter.nix;
 
-        # Files receive the arguments, and reach each other through `units`.
+        # Files receive the arguments, and reach each other through `root`.
         said = (rhizome.eval { } units.programs.greeter.unit).collect units.platform.said;
       };
 

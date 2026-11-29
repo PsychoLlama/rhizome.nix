@@ -29,12 +29,12 @@ A laptop, two users, and units configuring `git` and `delta` programs.
 
 ```nix
 # units/programs/git.nix
-{ lib, types, units, self, define, ... }:
+{ lib, types, root, self, define, ... }:
 
 {
   # Other units can add to this. One per user.
   settings = define.collection {
-    scope = units.platform.user.scope;
+    scope = root.platform.user.scope;
     type = types.attrs;
   };
 
@@ -42,7 +42,7 @@ A laptop, two users, and units configuring `git` and `delta` programs.
     uses.settings = self.settings;
 
     provides = { settings }: [
-      (units.platform.home-manager.module {
+      (root.platform.home-manager.module {
         programs.git = {
           enable = true;
           settings = lib.mkMerge settings;
@@ -55,23 +55,23 @@ A laptop, two users, and units configuring `git` and `delta` programs.
 
 ```nix
 # units/programs/delta.nix
-{ units, define, ... }:
+{ root, define, ... }:
 
 {
   # Another unit configures git's diff viewer.
   unit = define.unit {
-    provides = [ (units.programs.git.settings { core.pager = "delta"; }) ];
+    provides = [ (root.programs.git.settings { core.pager = "delta"; }) ];
   };
 }
 ```
 
 ```nix
 # units/hosts/laptop.nix
-{ units, ... }:
+{ root, ... }:
 
 let
-  inherit (units.platform) host user;
-  inherit (units.programs) git delta;
+  inherit (root.platform) host user;
+  inherit (root.programs) git delta;
 in
 
 {

@@ -1,7 +1,7 @@
 { lib }:
 
 /**
-  Load a directory of units as one attrset that mirrors it:
+  Load a directory of unit files as a root, one attrset that mirrors it:
   `services/ntfy.nix` is `units.services.ntfy`.
 
       units = rhizome.load ./units { inherit inputs lib; };
@@ -9,7 +9,7 @@
   Every file is a function, called with the arguments given here plus:
 
   - `types`: `rhizome.types`, for typing input, facts and collections.
-  - `units`: the whole root, so any unit can reach any other.
+  - `root`: the whole root, so any file can reach any other.
   - `self`: what this file returns, with its definitions named.
   - `define`: the builders: `define.scope`, `define.fact`,
     `define.collection`, `define.unit` and `define.group`.
@@ -41,29 +41,34 @@
   load :: AttrSet -> Path -> AttrSet -> AttrSet
   ```
 */
-rhizome: root: args:
+rhizome: directory: args:
 
 let
-  units = directory root;
+  root = folder directory;
 
   file =
     path:
-    rhizome.module { inherit root path; } (
-      define: self:
-      import path (
-        args
-        // {
-          inherit (rhizome) types;
-          inherit
-            units
-            self
-            define
-            ;
-        }
-      )
-    );
+    rhizome.module
+      {
+        root = directory;
+        inherit path;
+      }
+      (
+        define: self:
+        import path (
+          args
+          // {
+            inherit (rhizome) types;
+            inherit
+              root
+              self
+              define
+              ;
+          }
+        )
+      );
 
-  directory =
+  folder =
     path:
     let
       entries = lib.filterAttrs (name: _: !lib.hasPrefix "_" name) (builtins.readDir path);
@@ -72,7 +77,7 @@ let
         lib.mapAttrsToList (
           name: type:
           if type == "directory" then
-            [ (lib.nameValuePair name (directory (path + "/${name}"))) ]
+            [ (lib.nameValuePair name (folder (path + "/${name}"))) ]
           else if name == "default.nix" || lib.hasSuffix ".test.nix" name || !lib.hasSuffix ".nix" name then
             [ ]
           else
@@ -91,11 +96,11 @@ let
     if twice != null then
       throw "rhizome: `${
         lib.concatStringsSep "." (
-          lib.path.subpath.components (lib.path.removePrefix root path) ++ [ twice ]
+          lib.path.subpath.components (lib.path.removePrefix directory path) ++ [ twice ]
         )
       }` is defined twice in ${toString path}"
     else
       lib.listToAttrs children // own;
 in
 
-units
+root

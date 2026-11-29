@@ -4,7 +4,7 @@
 {
   types,
   nixpkgs,
-  units,
+  root,
   self,
   define,
   ...
@@ -28,7 +28,7 @@ let
     define.collection {
       scope = nixpkgs.scope;
       type = t.attrs-of t.path;
-      combine = units.lib.combine [ output ];
+      combine = root.lib.combine [ output ];
     };
 in
 
@@ -80,7 +80,7 @@ in
         shells,
       }:
       [
-        (units.output {
+        (root.output {
           packages.${system} = packages;
           devShells.${system} = shells;
         })
