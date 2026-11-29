@@ -9,15 +9,17 @@ let
   graphviz = import ./graphviz.nix { inherit lib; };
 in
 
-rec {
+{
   dot = import ./dot.nix {
-    inherit
-      lib
-      address
-      graph
-      graphviz
-      ;
-  };
+    inherit address;
 
-  svg = import ./svg.nix { inherit address dot; };
+    document = import ./document.nix {
+      inherit
+        lib
+        address
+        graph
+        graphviz
+        ;
+    };
+  };
 }

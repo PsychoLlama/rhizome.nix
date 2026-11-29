@@ -7,8 +7,8 @@
 - `lib/core.nix` defines and evaluates them. `types.nix`, `address.nix` and `render/` are independent of it.
 - `lib/render/` is everything that draws routes. Only `default.nix` there is exported, as `rhizome.render`.
 - `render/graph.nix` turns routes into nodes and edges, as data. The renderings share it.
-- `render/dot.nix` turns that graph into a Graphviz document, and `render/graphviz.nix` prints one from Nix data. The printer knows nothing about rhizome.
-- `render/svg.nix` is the one rendering that builds something. It returns a package function, so the package set stays the caller's.
+- `render/document.nix` turns that graph into a Graphviz document, and `render/graphviz.nix` prints one from Nix data. The printer knows nothing about rhizome.
+- `render/dot.nix` is `render.dot`: a package function that has Graphviz draw the document, so the package set stays the caller's.
 - Pure evaluation. The only dependency is nixpkgs' `lib`.
 - `README.md` is the pitch: what rhizome is and why. No reference material.
 - `skills/rhizome/` is the documentation, an agent skill exported as the flake's `skills.rhizome` output: `concepts/`, `reference/` and `guides/`, one page per topic, indexed by `SKILL.md`. Keep it in step with the code.

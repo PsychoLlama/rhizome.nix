@@ -5,11 +5,10 @@ let
 
   inherit (rhizome) render;
 
-  # Routes hold data, not strings: an address for the fact, and a trail
-  # for each end.
-  named = name: {
-    address = address.local name;
-    inherit name;
+  document = import ./document.nix {
+    inherit lib address;
+    graph = import ./graph.nix { inherit lib; };
+    graphviz = import ./graphviz.nix { inherit lib; };
   };
 
   trail = map (name: {
@@ -17,131 +16,66 @@ let
     label = null;
   });
 
-  route = fact: from: to: {
-    fact = named fact;
-    from = trail from;
-    to = trail to;
-    single = false;
-  };
-
-  sender = [
-    "root"
-    "team"
-    "sender"
-  ];
-
-  receiver = [
-    "root"
-    "team"
-    "receiver"
-  ];
-
   routes = [
-    (route "message" sender receiver)
-    (route "reply" sender receiver)
-    (route "report" receiver [ "root" ])
-    (
-      route "prefix" [
+    {
+      fact = {
+        address = address.local "message";
+        name = "message";
+      };
+      from = trail [
         "root"
-        "team"
-      ] sender
-      // {
-        single = true;
-      }
-    )
+        "sender"
+      ];
+      to = trail [
+        "root"
+        "receiver"
+      ];
+      single = false;
+    }
   ];
 
-  # The lines of a document that mention `text`, without their indentation.
-  lines =
-    text: document: map lib.trim (lib.filter (lib.hasInfix text) (lib.splitString "\n" document));
+  display = { address, ... }: lib.toUpper address.name;
+
+  # What the package function hands the builder, with nothing built.
+  package = render.dot {
+    inherit routes display;
+    format = "png";
+    runCommand = name: env: script: { inherit name env script; };
+    graphviz = "graphviz";
+  };
 in
 
 {
-  # Instances are clusters, nested as the tree is. One that writes a value
-  # is also a node in its own cluster. Routes between the same two nodes
-  # share an edge, and single values are dashed.
-  testDot = {
-    expr = render.dot { inherit routes; };
-
-    expected = ''
-      digraph "rhizome" {
-        newrank="true";
-        rankdir="LR";
-        edge [fontname="sans-serif", fontsize="10"];
-        graph [color="gray60", fontname="sans-serif", style="rounded"];
-        node [fontname="sans-serif", shape="box", style="rounded"];
-        subgraph "cluster root" {
-          label="root";
-          "root" [label="root", shape="plaintext"];
-          subgraph "cluster root > team" {
-            label="team";
-            "root > team" [label="team", shape="plaintext"];
-            "root > team > receiver" [label="receiver"];
-            "root > team > sender" [label="sender"];
-          }
-        }
-        "root > team" -> "root > team > sender" [color="gray50", fontcolor="gray50", label="prefix", style="dashed"];
-        "root > team > receiver" -> "root" [label="report"];
-        "root > team > sender" -> "root > team > receiver" [label="message\nreply"];
-      }
-    '';
+  # The package set is the caller's, in the shape `callPackage` fills.
+  "test dot asks for the packages it needs" = {
+    expr = lib.functionArgs render.dot;
+    expected = {
+      runCommand = false;
+      graphviz = false;
+      routes = false;
+      format = false;
+      display = true;
+    };
   };
 
-  # A project decides what is printed. Where a node is stays its identity.
-  testDotPrintsWhatDisplaySays = {
-    expr = lines "sender" (
-      render.dot {
-        inherit routes;
-        display = { address, label }: lib.toUpper address.name;
-      }
-    );
-
-    expected = [
-      ''"root > team > sender" [label="SENDER"];''
-      ''"root > team" -> "root > team > sender" [color="gray50", fontcolor="gray50", label="PREFIX", style="dashed"];''
-      ''"root > team > sender" -> "root > team > receiver" [label="MESSAGE\nREPLY"];''
-    ];
+  # `nix build` leaves a file a viewer opens by its name.
+  "test dot names the picture after its format" = {
+    expr = package.name;
+    expected = "graph.png";
   };
 
-  # Two projects may use one name. Their nodes are told apart by where they
-  # were loaded from.
-  testDotKeepsNamespacesApart = {
-    expr =
-      let
-        from = namespace: [
-          {
-            address = address.local "root";
-            label = null;
-          }
-          {
-            address = {
-              inherit namespace;
-              path = [ "services" ];
-              name = "unit";
-            };
-            label = null;
-          }
-        ];
-      in
-      lines "[label=\"services.unit\"]" (
-        render.dot {
-          routes = [
-            (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
-            (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
-          ];
-        }
-      );
-
-    expected = [
-      ''"root > /lab:services.unit" [label="services.unit"];''
-      ''"root > /office:services.unit" [label="services.unit"];''
-    ];
+  "test dot hands graphviz the format" = {
+    expr = package.env.format;
+    expected = "png";
   };
 
-  testDotOfNothingIsAnEmptyGraph = {
-    expr =
-      lib.hasPrefix ''digraph "rhizome" {'' (render.dot { routes = [ ]; })
-      && lines "->" (render.dot { routes = [ ]; }) == [ ];
-    expected = true;
+  "test dot draws the document, as displayed" = {
+    expr = package.env.document;
+    expected = document { inherit routes display; };
+  };
+
+  "test dot runs graphviz" = {
+    expr = package.env.nativeBuildInputs;
+    expected = [ "graphviz" ];
   };
 }
