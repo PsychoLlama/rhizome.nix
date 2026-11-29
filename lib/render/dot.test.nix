@@ -65,6 +65,7 @@ in
 
     expected = ''
       digraph "rhizome" {
+        newrank="true";
         rankdir="LR";
         edge [fontname="sans-serif", fontsize="10"];
         graph [color="gray60", fontname="sans-serif", style="rounded"];

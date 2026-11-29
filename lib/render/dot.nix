@@ -135,7 +135,15 @@ graphviz.digraph (
   inside (id [ ])
   // {
     name = "rhizome";
-    attrs.rankdir = "LR";
+
+    attrs = {
+      rankdir = "LR";
+
+      # Graphviz ranks each cluster on its own unless told otherwise, and
+      # that fails outright ("trouble in init_rank") on some graphs where
+      # edges cross between clusters in both directions.
+      newrank = "true";
+    };
 
     defaults = {
       node = {
