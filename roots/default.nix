@@ -2,8 +2,17 @@
 
 /**
   The roots rhizome ships with, each a directory here loaded with
-  `rhizome.load`.
+  `rhizome.load`. Later ones build on earlier ones.
 */
-{
-  nixpkgs = rhizome.load ./nixpkgs { inherit lib; };
-}
+let
+  roots = {
+    nixpkgs = rhizome.load ./nixpkgs { inherit lib; };
+
+    flake = rhizome.load ./flake {
+      inherit lib;
+      inherit (roots) nixpkgs;
+    };
+  };
+in
+
+roots
