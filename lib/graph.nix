@@ -5,7 +5,8 @@
 
   A node is `{ id, trail, parent, instance }`:
 
-  - `id`: the trail as one string. Edges and parents refer to a node by it.
+  - `id`: the trail as one string, namespaces included. Edges and parents
+    refer to a node by it.
   - `trail`: where the node is, one step per instance on the way down.
   - `parent`: the id of the instance the node is in, or null at the top.
   - `instance`: whether other nodes are inside it.
@@ -25,7 +26,13 @@
 { lib, address }:
 
 let
-  id = address.show-trail;
+  # Two trees may each have a `services.dns.unit`, and they are not the
+  # same node, so the namespace is part of the id.
+  id = lib.concatMapStringsSep " > " (
+    step:
+    lib.optionalString (step.address.namespace != null) "${toString step.address.namespace}:"
+    + address.show-step step
+  );
 in
 
 routes:

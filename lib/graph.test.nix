@@ -87,6 +87,36 @@ in
     ];
   };
 
+  # Two projects may use one name. They are told apart by where they were
+  # loaded from.
+  testNamespacesKeepNodesApart = {
+    expr =
+      let
+        from = namespace: [
+          (step "root")
+          {
+            address = {
+              inherit namespace;
+              path = [ "services" ];
+              name = "unit";
+            };
+            label = null;
+          }
+        ];
+      in
+      map (node: node.id)
+        (graph [
+          (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
+          (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
+        ]).nodes;
+
+    expected = [
+      "root"
+      "root > /lab:services.unit"
+      "root > /office:services.unit"
+    ];
+  };
+
   # A single value and a collection are drawn apart, so they are kept apart.
   testSingleValuesGetTheirOwnEdge = {
     expr =
