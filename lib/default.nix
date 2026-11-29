@@ -3,16 +3,7 @@
 let
   types = import ./types.nix { inherit lib; };
   address = import ./address.nix { inherit lib; };
-  graph = import ./graph.nix { inherit lib; };
-  graphviz = import ./graphviz.nix { inherit lib; };
-  render = import ./render {
-    inherit
-      lib
-      address
-      graph
-      graphviz
-      ;
-  };
+  render = import ./render { inherit lib address; };
   core = import ./core.nix {
     inherit
       lib

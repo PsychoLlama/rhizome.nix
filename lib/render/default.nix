@@ -2,12 +2,12 @@
   Renderings of the routes of an evaluated tree:
   `(rhizome.eval { } tree).routes`.
 */
-{
-  lib,
-  address,
-  graph,
-  graphviz,
-}:
+{ lib, address }:
+
+let
+  graph = import ./graph.nix { inherit lib; };
+  graphviz = import ./graphviz.nix { inherit lib; };
+in
 
 {
   dot = import ./dot.nix {

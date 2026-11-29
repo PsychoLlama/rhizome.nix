@@ -1,7 +1,7 @@
 /**
   The routes of an evaluated tree as a graph: who is there, and what flows
   between them. It is plain data, with no functions in it, and it is what
-  the renderings in `render/` share. A node is named by its trail, as data.
+  the renderings beside it share. A node is named by its trail, as data.
   How to spell one is left to whoever prints it.
 
   A node is `{ trail, instance }`:

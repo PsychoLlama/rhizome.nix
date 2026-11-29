@@ -1,7 +1,7 @@
 { lib, ... }:
 
 let
-  address = import ./address.nix { inherit lib; };
+  address = import ../address.nix { inherit lib; };
   graph = import ./graph.nix { inherit lib; };
 
   step = name: {
