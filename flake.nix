@@ -57,6 +57,21 @@
       lib = rhizome;
 
       /**
+        Agent skills, each a directory with a `SKILL.md` index. They
+        ship with the flake, so a consumer's lock file pins the
+        documentation to the library it describes. Link one wherever the
+        agent looks for skills:
+
+        ```sh
+        ln -sfn "$RHIZOME_SKILL" .claude/skills/rhizome
+        ```
+      */
+      skills = rec {
+        rhizome = ./skills/rhizome;
+        default = rhizome;
+      };
+
+      /**
         The test suite as data, for `nix-unit --flake .#libTests`. Pure
         evaluation, so not per-system.
       */

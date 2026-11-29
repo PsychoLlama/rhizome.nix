@@ -10,7 +10,7 @@
 - `render/dot.nix` turns that graph into a Graphviz document, and `render/graphviz.nix` prints one from Nix data. The printer knows nothing about rhizome.
 - Pure evaluation. The only dependency is nixpkgs' `lib`.
 - `README.md` is the pitch: what rhizome is and why. No reference material.
-- `agents/skills/rhizome/` is the documentation, published as a Claude Code plugin: `concepts/`, `reference/` and `guides/`, one page per topic, indexed by `SKILL.md`. Keep it in step with the code.
+- `skills/rhizome/` is the documentation, an agent skill exported as the flake's `skills.rhizome` output: `concepts/`, `reference/` and `guides/`, one page per topic, indexed by `SKILL.md`. Keep it in step with the code.
 - Examples there are generic. House style (naming, comments, test layout) stays in this file, not in the skill.
 
 # Testing
