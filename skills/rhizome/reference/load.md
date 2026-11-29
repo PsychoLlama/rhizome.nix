@@ -3,12 +3,13 @@
 Mirror a directory of unit files as one attrset: `programs/git.nix` is `units.programs.git`.
 
 ```nix
-units = rhizome.load ./units { inherit inputs lib; };
+units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
 ```
 
 ## Signature
 
-- `rhizome.load directory args`: returns the attrset.
+- `rhizome.load { name; } directory args`: returns the attrset, called a root.
+- `name` is required. It is what the root is called in errors and graphs: `lab:programs.git.unit`.
 - Every file is a function, called with `args` plus `define`, `self`, `root` and `types`. See [file](../concepts/file.md).
 
 ## Rules
@@ -20,6 +21,7 @@ units = rhizome.load ./units { inherit inputs lib; };
 - Keep plain modules, package expressions and other helpers under `_` names so they are not loaded as units.
 - References between files are lazy, so two files may refer to each other.
 - The directory loaded is part of every definition's identity. The same path in another project is a different definition.
+- The name identifies nothing. Two roots under one name stay apart and read alike, so pick one that is clear beside other projects' roots. A project with several can qualify them: `lab/hosts`.
 
 ## Publishing
 

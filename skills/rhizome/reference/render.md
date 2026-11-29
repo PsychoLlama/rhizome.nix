@@ -18,8 +18,8 @@ packages.graph = pkgs.callPackage rhizome.render.dot {
 ## Choosing what is printed
 
 - `display` is a function from `{ address, label }` to the text for a box or an edge. `label` is the instance's label, or null.
-- An address is `{ namespace, path, name }`: the directory loaded, the file's path as a list, and the attribute.
-- Without `display` the full name is printed: `platform.host.instance[web]`. A project can drop what is convention in its own names:
+- An address is `{ namespace, root, path, name }`: the directory loaded, what its root is called, the file's path as a list, and the attribute.
+- Without `display` the full name is printed: `lab:platform.host.instance[web]`. A project can drop what is convention in its own names:
 
 ```nix
 display = { address, label }: lib.last address.path;

@@ -26,7 +26,7 @@ A scope is a kind of place in the tree, such as a host or a user. An instance is
 
 - `scope.instance definition`: a record, or a function from typed input to one.
 - `type`: the input it takes. A plain attrset is a closed record.
-- `label`: a string telling instances apart in errors and graphs: `platform.user.instance[ada]`.
+- `label`: a string telling instances apart in errors and graphs: `lab:platform.user.instance[ada]`.
 - `includes`: members it brings itself, alongside the ones it is given.
 
 ## Using an instance

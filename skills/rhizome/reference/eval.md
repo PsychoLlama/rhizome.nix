@@ -10,12 +10,12 @@ result.collect files.file
 
 ## Signature
 
-- `rhizome.eval { name ? "root"; scopes ? [ ]; } tree`: `tree` is a member or a list of members.
+- `rhizome.eval { name; scopes ? [ ]; } tree`: `tree` is a member or a list of members.
 - Returns `{ collect, routes }`.
 
 ## Options
 
-- `name`: what the top is called in errors and graphs.
+- `name`: what the tree is called in errors and graphs. Required. It names this composition, not a root: `fleet`, `test`.
 - `scopes`: scopes to treat as already started, so units written for them can be evaluated with no instance around them. See [testing](../guides/testing.md).
 
 ## Result
@@ -29,7 +29,7 @@ result.collect files.file
 - What is unscoped is exempt from the unread check: whoever calls `eval` is its reader.
 - Each `collect` is separate. Collecting one does not evaluate the values of another.
 - A configuration may evaluate several trees. See [composition](../guides/composition.md).
-- Every error starts with `rhizome:` and names where the fault is: `lab > platform.host.instance[web] > programs.git.unit`.
+- Every error starts with `rhizome:` and names where the fault is: `fleet > lab:platform.host.instance[web] > lab:programs.git.unit`. The first step is the tree. Each one after is a definition, as its root's name, a colon, and what follows `root.` in a file.
 
 ## Related
 

@@ -8,6 +8,7 @@ let
   local =
     rhizome.module
       {
+        name = "test";
         root = /test;
         path = /test/default.nix;
       }
@@ -34,7 +35,7 @@ let
       system = name;
     };
 
-  outputs = tree: (rhizome.eval { } tree).collect flake.output;
+  outputs = tree: (rhizome.eval { name = "root"; } tree).collect flake.output;
 in
 
 {

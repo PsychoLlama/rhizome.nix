@@ -9,6 +9,7 @@ let
   make =
     builder: name: definition:
     (rhizome.module {
+      name = "test";
       root = /test;
       path = /test/default.nix;
     } (define: _: { ${name} = builder define definition; })).${name};
@@ -23,6 +24,7 @@ let
   # Builders taken out of their module, to make what nothing will name.
   loose =
     (rhizome.module {
+      name = "test";
       root = /test;
       path = /test/default.nix;
     } (define: _: { lib = define; })).lib;
@@ -81,9 +83,9 @@ let
     tree:
     map (
       route: "${route.fact.name}: ${address.show-trail route.from} -> ${address.show-trail route.to}"
-    ) (rhizome.eval { } tree).routes;
+    ) (rhizome.eval { name = "root"; } tree).routes;
 
-  reports = tree: (rhizome.eval { } tree).collect report;
+  reports = tree: (rhizome.eval { name = "root"; } tree).collect report;
 
   failure = msg: {
     type = "ThrownError";
@@ -106,10 +108,16 @@ in
   # The caller can stand in for an instance, to run one unit on its own.
   testUnitRunsAlone = {
     expr =
-      (rhizome.eval { scopes = [ group ]; } [
-        (prefix "yo")
-        sender
-      ]).collect
+      (rhizome.eval
+        {
+          name = "root";
+          scopes = [ group ];
+        }
+        [
+          (prefix "yo")
+          sender
+        ]
+      ).collect
         message;
 
     expected = [ "yo!" ];
@@ -136,8 +144,9 @@ in
     in
     {
       expr =
-        (rhizome.eval { } (team { prefix = "hi"; } [ (unit "auditor" { provides = [ (audit "seen") ]; }) ]))
-        .collect
+        (rhizome.eval { name = "root"; } (
+          team { prefix = "hi"; } [ (unit "auditor" { provides = [ (audit "seen") ]; }) ]
+        )).collect
           audit;
 
       expected = [
@@ -212,8 +221,12 @@ in
   };
 
   testMissingProviderFails = {
-    expr = (rhizome.eval { scopes = [ group ]; } sender).routes;
-    expectedError = failure "root > sender: uses `prefix`, which nothing in root provides";
+    expr =
+      (rhizome.eval {
+        name = "root";
+        scopes = [ group ];
+      } sender).routes;
+    expectedError = failure "root > test:sender: uses `test:prefix`, which nothing in root provides";
   };
 
   testTwoProvidersFail = {
@@ -225,22 +238,22 @@ in
       ]
     );
 
-    expectedError = failure "sender: uses `prefix`, which is a fact but is stated 2 times in root > team.hi.";
+    expectedError = failure "test:sender: uses `test:prefix`, which is a fact but is stated 2 times in root > test:team.hi.";
   };
 
   testEmittingOutsideItsScopeFails = {
-    expr = (rhizome.eval { } (unit "loud" { provides = [ (message "hi") ]; })).routes;
-    expectedError = failure "root > loud: provides `message` outside a `group` instance";
+    expr = (rhizome.eval { name = "root"; } (unit "loud" { provides = [ (message "hi") ]; })).routes;
+    expectedError = failure "root > test:loud: provides `test:message` outside a `test:group` instance";
   };
 
   testUsingOutsideItsScopeFails = {
-    expr = (rhizome.eval { } receiver).routes;
-    expectedError = failure "root > receiver: uses `message` outside a `group` instance";
+    expr = (rhizome.eval { name = "root"; } receiver).routes;
+    expectedError = failure "root > test:receiver: uses `test:message` outside a `test:group` instance";
   };
 
   testUnreadEmissionFails = {
     expr = reports (team { prefix = "hi"; } [ sender ]);
-    expectedError = failure "sender: provides `message`, which nothing in root > team.hi. uses";
+    expectedError = failure "test:sender: provides `test:message`, which nothing in root > test:team.hi. uses";
   };
 
   # Nobody has to read a fact that allows it.
@@ -259,7 +272,7 @@ in
     in
     {
       expr = reports (team { prefix = "hi"; } [ (motto "onward") ]);
-      expectedError = failure "team.hi.: provides `motto`, which nothing in root > team.hi. uses";
+      expectedError = failure "test:team.hi.: provides `test:motto`, which nothing in root > test:team.hi. uses";
     };
 
   # Two lists naming one unit include it once.
@@ -314,6 +327,8 @@ in
       shout =
         root: text:
         (rhizome.module {
+          # One name for both: it is the directory that tells them apart.
+          name = "project";
           inherit root;
           path = root + "/default.nix";
         } (define: _: { shout = define.unit { provides = [ (message text) ]; }; })).shout;
@@ -430,34 +445,34 @@ in
         ]
       );
 
-      expectedError = failure "uses `motto`, which is a fact but is stated 2 times in root > team.hi.";
+      expectedError = failure "uses `test:motto`, which is a fact but is stated 2 times in root > test:team.hi.";
     };
 
   testMembersMustBeNodes = {
     expr = reports (team { prefix = "hi"; } [ message ]);
-    expectedError = failure "root > team.hi.: a member must be a unit, a group, an instance, or an emission, got a collection";
+    expectedError = failure "root > test:team.hi.: a member must be a unit, a group, an instance, or an emission, got a collection";
   };
 
   # A scope declares nothing. What sits inside what is the tree's business.
   testScopesDeclareNothing = {
     expr = (scope "loose" { within = group; }).id;
-    expectedError = failure "scope `loose`: unknown field `within`";
+    expectedError = failure "scope `test:loose`: unknown field `within`";
   };
 
   testDefinitionsAreRecords = {
     expr = (fact "bare" (_: { })).id;
-    expectedError = failure "fact `bare` is a record, got a lambda";
+    expectedError = failure "fact `test:bare` is a record, got a lambda";
   };
 
   # `combine` belongs to a collection, and `default` to a fact.
   testFactsDoNotCombine = {
     expr = (fact "bare" { combine = lib.length; }).id;
-    expectedError = failure "fact `bare`: unknown field `combine`";
+    expectedError = failure "fact `test:bare`: unknown field `combine`";
   };
 
   testCollectionsHaveNoDefault = {
     expr = (collection "bare" { default = [ ]; }).id;
-    expectedError = failure "collection `bare`: unknown field `default`";
+    expectedError = failure "collection `test:bare`: unknown field `default`";
   };
 
   # The type only checks. A default is a value like any other.
@@ -468,7 +483,7 @@ in
         default = 42;
       }).default.value;
 
-    expectedError = failure "fact `motto`: default: expected str, got a int";
+    expectedError = failure "fact `test:motto`: default: expected str, got a int";
   };
 
   # A tool can tell the two apart, and see what a fact falls back to.
@@ -478,6 +493,7 @@ in
         made =
           rhizome.module
             {
+              name = "test";
               root = /test;
               path = /test/default.nix;
             }
@@ -528,13 +544,13 @@ in
         default = "x";
       }).id;
 
-    expectedError = failure "collection `stale`: unknown field `default`";
+    expectedError = failure "collection `test:stale`: unknown field `default`";
   };
 
   # Reading from the root is limited to what reaches it.
   testCollectingAScopedFactFromTheTopFails = {
     expr =
-      (rhizome.eval { } (
+      (rhizome.eval { name = "root"; } (
         team { prefix = "hi"; } [
           sender
           receiver
@@ -542,7 +558,7 @@ in
       )).collect
         message;
 
-    expectedError = failure "`message` is scoped to `group` and never reaches the top";
+    expectedError = failure "`test:message` is scoped to `test:group` and never reaches the top";
   };
 
   # A cycle is reported with the unit behind each edge.
@@ -560,7 +576,7 @@ in
       ]
     );
 
-    expectedError = failure "message -> reply, in root > team.hi. > a";
+    expectedError = failure "test:message -> test:reply, in root > test:team.hi. > test:a";
   };
 
   # Whoever composes the tree can also discard a fact, explicitly.
@@ -580,7 +596,7 @@ in
     expr = reports (
       team { prefix = "hi"; } [ (unit "eager" { provides = [ (prefix.each [ "a" ]) ]; }) ]
     );
-    expectedError = failure "eager: `prefix` is a fact, which holds one value. `each` is for collections";
+    expectedError = failure "test:eager: `test:prefix` is a fact, which holds one value. `each` is for collections";
   };
 
   # `each` works on a bare emission too, and may be empty.
@@ -612,12 +628,12 @@ in
       ]
     );
 
-    expectedError = failure "collection `message`: expected str, got a int";
+    expectedError = failure "collection `test:message`: expected str, got a int";
   };
 
   testInstancesTakeInputThenMembers = {
     expr = reports (team [ sender ] [ ]);
-    expectedError = failure "`team` takes its input, then its members";
+    expectedError = failure "`test:team` takes its input, then its members";
   };
 
   testConfigCanOnlyAskForWhatIsUsed = {
@@ -646,7 +662,7 @@ in
 
   testInputIsTypeChecked = {
     expr = reports (team { prefix = 1; } [ ]);
-    expectedError = failure "root > team: input: prefix: expected str, got a int";
+    expectedError = failure "root > test:team: input: prefix: expected str, got a int";
   };
 
   # A label reads the input the unit sees, defaults included.
@@ -659,14 +675,16 @@ in
       });
     in
     {
-      expr = map (route: address.show-trail route.from) (rhizome.eval { } (shout { })).routes;
-      expected = [ "root > shout[hey]" ];
+      expr =
+        map (route: address.show-trail route.from)
+          (rhizome.eval { name = "root"; } (shout { })).routes;
+      expected = [ "root > test:shout[hey]" ];
     };
 
   # A label that reads a missing field does not hide that it is missing.
   testLabelDoesNotMaskMissingInput = {
     expr = reports (team { } [ ]);
-    expectedError = failure "root > team: input: missing field `prefix`";
+    expectedError = failure "root > test:team: input: missing field `prefix`";
   };
 
   # A field with a default may be left out.
@@ -745,16 +763,19 @@ in
       ]
     );
 
-    expectedError = failure "`dynamic`: input cannot be used in a declaration";
+    expectedError = failure "`test:dynamic`: input cannot be used in a declaration";
   };
 
   # Payloads are the one thing left lazy: checked when used.
   testEmissionPayloadIsTypeChecked = {
     expr =
-      (rhizome.eval { scopes = [ group ]; } (unit "numeric" { provides = [ (message 42) ]; })).collect
+      (rhizome.eval {
+        name = "root";
+        scopes = [ group ];
+      } (unit "numeric" { provides = [ (message 42) ]; })).collect
         message;
 
-    expectedError = failure "collection `message`: expected str, got a int";
+    expectedError = failure "collection `test:message`: expected str, got a int";
   };
 
   # Each team bounds `message`: the two do not see each other's.
@@ -810,7 +831,7 @@ in
   # Whoever evaluates names the top, for trails and graphs.
   testTheTopCanBeNamed = {
     expr = (rhizome.eval { name = "office"; } [ receiver ]).routes;
-    expectedError = failure "office > receiver: uses `message` outside a `group` instance";
+    expectedError = failure "office > test:receiver: uses `test:message` outside a `test:group` instance";
   };
 
   # A second instance for the same scope: a stand-in for `team` that needs
@@ -839,13 +860,13 @@ in
     in
     {
       expr =
-        (rhizome.eval { } (summary {
+        (rhizome.eval { name = "root"; } (summary {
           first = 1;
           all = [ ];
         })).collect
           summary;
 
-      expectedError = failure "fact `summary`: first: expected str, got a int";
+      expectedError = failure "fact `test:summary`: first: expected str, got a int";
     };
 
   # One uses messages and emits replies; the other does the reverse.
@@ -870,7 +891,7 @@ in
   testRoutesAreStructured = {
     expr =
       builtins.head
-        (rhizome.eval { } (
+        (rhizome.eval { name = "root"; } (
           team { prefix = "hello"; } [
             sender
             (rhizome.discard message)
@@ -880,7 +901,7 @@ in
     expected = {
       fact = {
         inherit (prefix) address;
-        name = "prefix";
+        name = "test:prefix";
       };
 
       single = true;
@@ -922,9 +943,9 @@ in
     );
 
     expected = [
-      "prefix: root > team[hello] -> root > team[hello] > sender"
-      "message: root > team[hello] > sender -> root > team[hello] > receiver"
-      "report: root > team[hello] > receiver -> root"
+      "test:prefix: root > test:team[hello] -> root > test:team[hello] > test:sender"
+      "test:message: root > test:team[hello] > test:sender -> root > test:team[hello] > test:receiver"
+      "test:report: root > test:team[hello] > test:receiver -> root"
     ];
   };
 
@@ -934,6 +955,7 @@ in
       mail =
         rhizome.module
           {
+            name = "lab";
             root = /lab;
             path = /lab/services/mail.nix;
           }
@@ -962,20 +984,21 @@ in
 
         inherit (mail.letter) address file;
         stamp = mail.lib.stamp + mail.values.price;
-        letters = (rhizome.eval { } mail.unit).collect mail.letter;
+        letters = (rhizome.eval { name = "root"; } mail.unit).collect mail.letter;
       };
 
       expected = {
         names = [
-          "services.mail.floor"
-          "services.mail.letter"
-          "services.mail.writer"
-          "services.mail.unit"
-          "services.mail.office"
+          "lab:services.mail.floor"
+          "lab:services.mail.letter"
+          "lab:services.mail.writer"
+          "lab:services.mail.unit"
+          "lab:services.mail.office"
         ];
 
         address = {
           namespace = "/lab";
+          root = "lab";
           path = [
             "services"
             "mail"
@@ -997,6 +1020,8 @@ in
         root:
         (rhizome.module
           {
+            # One name for both: it is the directory that tells them apart.
+            name = "project";
             inherit root;
             path = root + "/default.nix";
           }
@@ -1014,7 +1039,7 @@ in
     in
     {
       expr =
-        (rhizome.eval { } [
+        (rhizome.eval { name = "root"; } [
           (ours "dear")
           (theirs "hello")
         ]).collect
@@ -1030,6 +1055,7 @@ in
         (
           path:
           (rhizome.module {
+            name = "lab";
             root = /lab;
             inherit path;
           } (define: _: { unit = define.unit { }; })).unit.name
@@ -1041,15 +1067,16 @@ in
         ];
 
     expected = [
-      "services.mail.unit"
-      "services.mail.unit"
-      "unit"
+      "lab:services.mail.unit"
+      "lab:services.mail.unit"
+      "lab:unit"
     ];
   };
 
   testModulesSitUnderTheirRoot = {
     expr =
       (rhizome.module {
+        name = "lab";
         root = /lab;
         path = /elsewhere/mail.nix;
       } (define: _: { unit = define.unit { }; })).unit.name;
@@ -1059,6 +1086,7 @@ in
   testModulesAreNixFiles = {
     expr =
       (rhizome.module {
+        name = "lab";
         root = /lab;
         path = /lab/mail;
       } (define: _: { unit = define.unit { }; })).unit.name;
@@ -1068,6 +1096,7 @@ in
   testModulesTakePaths = {
     expr =
       (rhizome.module {
+        name = "lab";
         root = "lab";
         path = [ "mail" ];
       } (define: _: { unit = define.unit { }; })).unit.name;
@@ -1083,7 +1112,7 @@ in
       };
     in
     {
-      expr = (rhizome.eval { } [ (audit "seen") ]).collect audit;
+      expr = (rhizome.eval { name = "root"; } [ (audit "seen") ]).collect audit;
 
       expected = [
         {
@@ -1099,6 +1128,7 @@ in
       mail =
         rhizome.module
           {
+            name = "test";
             root = /test;
             path = /test/default.nix;
           }
@@ -1113,29 +1143,29 @@ in
           );
     in
     {
-      expr = (rhizome.eval { } mail.unit).collect mail.letter;
-      expectedError = failure "rhizome: root > unit: provides: this collection has no name .written at";
+      expr = (rhizome.eval { name = "root"; } mail.unit).collect mail.letter;
+      expectedError = failure "rhizome: root > test:unit: provides: this collection has no name .written at";
     };
 
   testUnnamedErrorsSayWhatToDo = {
-    expr = (rhizome.eval { } (loose.unit { })).routes;
+    expr = (rhizome.eval { name = "root"; } (loose.unit { })).routes;
     expectedError = failure "Reach a file's own definitions through `self`, not `rec` or `let`";
   };
 
   testUnnamedMembersFail = {
-    expr = (rhizome.eval { } (loose.unit { })).routes;
+    expr = (rhizome.eval { name = "root"; } (loose.unit { })).routes;
     expectedError = failure "rhizome: root: this unit has no name";
   };
 
   testUnnamedUsesFail = {
     expr =
-      (rhizome.eval { } (
+      (rhizome.eval { name = "root"; } (
         unit "reader" {
           uses.letters = loose.collection { };
         }
       )).routes;
 
-    expectedError = failure "rhizome: root > reader: uses `letters`: this collection has no name";
+    expectedError = failure "rhizome: root > test:reader: uses `letters`: this collection has no name";
   };
 
   testUnnamedScopesFail = {
@@ -1144,7 +1174,7 @@ in
         scope = loose.scope { };
       }).scope;
 
-    expectedError = failure "rhizome: collection `lost`: `scope`: this scope has no name";
+    expectedError = failure "rhizome: collection `test:lost`: `scope`: this scope has no name";
   };
 
   # Reading a fact's type needs no name, so `rec` is harmless there.
@@ -1160,10 +1190,11 @@ in
   testModulesRejectLooseValues = {
     expr =
       (rhizome.module {
+        name = "test";
         root = /test;
         path = /test/default.nix;
       } (_: _: { port = 8080; })).port;
-    expectedError = failure "`port` is not a definition. Functions belong in `lib` and constants in `values`";
+    expectedError = failure "`test:port` is not a definition. Functions belong in `lib` and constants in `values`";
   };
 
   # A group passes typed input on to its members.
@@ -1209,9 +1240,9 @@ in
       );
 
       expected = [
-        "prefix: root > team[hi] -> root > team[hi] > sender"
-        "message: root > team[hi] > sender -> root > team[hi] > receiver"
-        "report: root > team[hi] > receiver -> root"
+        "test:prefix: root > test:team[hi] -> root > test:team[hi] > test:sender"
+        "test:message: root > test:team[hi] > test:sender -> root > test:team[hi] > test:receiver"
+        "test:report: root > test:team[hi] > test:receiver -> root"
       ];
     };
 
@@ -1243,7 +1274,7 @@ in
 
   testLoadMirrorsTheDirectory =
     let
-      units = rhizome.load ../tests/fixtures/units { greeting = "hello"; };
+      units = rhizome.load { name = "fixture"; } ../tests/fixtures/units { greeting = "hello"; };
     in
     {
       expr = {
@@ -1258,7 +1289,7 @@ in
         file = units.programs.greeter.hello.file == ../tests/fixtures/units/programs/greeter.nix;
 
         # Files receive the arguments, and reach each other through `root`.
-        said = (rhizome.eval { } units.programs.greeter.unit).collect units.platform.said;
+        said = (rhizome.eval { name = "root"; } units.programs.greeter.unit).collect units.platform.said;
       };
 
       expected = {
@@ -1272,7 +1303,7 @@ in
         ];
         shared = "beside the files";
         shout = "hi!";
-        named = "programs.greeter.hello";
+        named = "fixture:programs.greeter.hello";
         path = [
           "programs"
           "greeter"
@@ -1285,20 +1316,47 @@ in
 
   # A file returns an attrset, never a definition.
   testLoadRejectsBareDefinitions = {
-    expr = (rhizome.load ../tests/fixtures/broken/shapes { inherit rhizome; }).bare;
+    expr =
+      (rhizome.load { name = "broken"; } ../tests/fixtures/broken/shapes { inherit rhizome; }).bare;
     expectedError = failure "bare.nix must return an attrset of definitions";
   };
 
   # An attribute names what its own file defines, and nothing else.
   testLoadRejectsDefinitionsFromAnotherModule = {
-    expr = (rhizome.load ../tests/fixtures/broken/shapes { inherit rhizome; }).borrowed.unit;
-    expectedError = failure "`borrowed.unit` holds the unit `elsewhere.unit`, which another module named";
+    expr =
+      (rhizome.load { name = "broken"; } ../tests/fixtures/broken/shapes { inherit rhizome; })
+      .borrowed.unit;
+    expectedError = failure "`broken:borrowed.unit` holds the unit `test:elsewhere.unit`, which another module named";
+  };
+
+  # A root is named by whoever loads it. Nothing is guessed from the directory.
+  testLoadNeedsAName = {
+    expr = rhizome.load ../tests/fixtures/units { greeting = "hello"; };
+    expectedError = failure "rhizome: `load` takes `. name; .` first, what the root is called in errors and graphs, then the directory and the arguments";
+  };
+
+  testModuleNamesAreStrings = {
+    expr =
+      (rhizome.module {
+        name = "";
+        root = /test;
+        path = /test/default.nix;
+      } (define: _: { unit = define.unit { }; })).unit.name;
+
+    expectedError = failure "rhizome: a module's `name` is what its root is called, a string, got an empty one";
+  };
+
+  testEvalNeedsAName = {
+    expr = (rhizome.eval { } [ ]).routes;
+    expectedError = failure "rhizome: `eval` needs a `name`: what the tree is called in errors and graphs";
   };
 
   # Builders belong to the module that handed them out.
   testLoadRejectsAnotherModulesBuilders = {
-    expr = (rhizome.load ../tests/fixtures/broken/shapes { inherit rhizome; }).smuggled.unit;
-    expectedError = failure "`smuggled.unit` holds a unit made with another module's builders";
+    expr =
+      (rhizome.load { name = "broken"; } ../tests/fixtures/broken/shapes { inherit rhizome; })
+      .smuggled.unit;
+    expectedError = failure "`broken:smuggled.unit` holds a unit made with another module's builders";
   };
 
   # A definition given its input is a use of it. A file may export one:
@@ -1308,6 +1366,7 @@ in
       platform =
         rhizome.module
           {
+            name = "test";
             root = /test;
             path = /test/platform.nix;
           }
@@ -1334,6 +1393,7 @@ in
       hosts =
         rhizome.module
           {
+            name = "test";
             root = /test;
             path = /test/hosts.nix;
           }
@@ -1346,13 +1406,13 @@ in
     in
     {
       expr = {
-        said = (rhizome.eval { } hosts.unit).collect platform.said;
+        said = (rhizome.eval { name = "root"; } hosts.unit).collect platform.said;
         inherit (hosts.unit) name;
       };
 
       expected = {
         said = [ "hello, nas" ];
-        name = "platform.instance";
+        name = "test:platform.instance";
       };
     };
 
@@ -1361,11 +1421,13 @@ in
     expr =
       let
         office = rhizome.module {
+          name = "test";
           root = /test;
           path = /test/default.nix;
         } (define: _: { scope = define.scope { }; });
 
         school = rhizome.module {
+          name = "test";
           root = /test;
           path = /test/default.nix;
         } (define: _: { scope = define.scope { }; });
@@ -1377,19 +1439,24 @@ in
 
   testLoadSaysWhereAnUnnamedDefinitionWasWritten = {
     expr =
-      (rhizome.eval { }
-        (rhizome.load ../tests/fixtures/broken/shapes { inherit rhizome; }).recursive.unit
+      (rhizome.eval
+        {
+          name = "root";
+        }
+        (rhizome.load { name = "broken"; } ../tests/fixtures/broken/shapes { inherit rhizome; })
+        .recursive.unit
       ).routes;
     expectedError = failure "tests/fixtures/broken/shapes/recursive.nix:5";
   };
 
   testLoadRejectsLooseValues = {
-    expr = (rhizome.load ../tests/fixtures/broken/shapes { inherit rhizome; }).loose.port;
-    expectedError = failure "`loose.port` is not a definition. Functions belong in `lib` and constants in `values`";
+    expr =
+      (rhizome.load { name = "broken"; } ../tests/fixtures/broken/shapes { inherit rhizome; }).loose.port;
+    expectedError = failure "`broken:loose.port` is not a definition. Functions belong in `lib` and constants in `values`";
   };
 
   testLoadRejectsTwoFilesForOneName = {
-    expr = rhizome.load ../tests/fixtures/broken/twice { };
+    expr = rhizome.load { name = "broken"; } ../tests/fixtures/broken/twice { };
     expectedError = failure "`thing` is defined twice";
   };
 }

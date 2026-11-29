@@ -25,7 +25,7 @@ A unit file is a function that returns an attrset of definitions. `rhizome.load`
 
 ## Rules
 
-- Every attribute is a definition, named after the file's path and the attribute. The name is what errors and graphs show.
+- Every attribute is a definition, named after its root, the file's path and the attribute: `lab:programs.git.settings`. The name is what errors and graphs show.
 - Two attributes are not definitions: `lib` holds functions and `values` holds constants. Anything else is an error.
 - Refer to the file's own definitions through `self`. Never `rec` or `let`: what they see has no name yet, and using it is an error saying where it was written.
 - A definition is made with the file's own `define`. One made elsewhere is an error.
@@ -38,5 +38,5 @@ A unit file is a function that returns an attrset of definitions. `rhizome.load`
 
 ## Without a file
 
-- `rhizome.module { root; path; } (define: self: { … })` names the same kind of attrset. `root` is the directory it belongs to and `path` its file under that; both are paths, and neither has to exist. Tests use it.
+- `rhizome.module { name; root; path; } (define: self: { … })` names the same kind of attrset. `name` is what the root is called, `root` the directory it belongs to and `path` its file under that. Both are paths, and neither has to exist. Tests use it.
 - Every definition carries the `file` it was written in: the module's `path`.

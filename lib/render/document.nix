@@ -22,8 +22,9 @@
 
 let
   /**
-    A trail as a Graphviz id. Two trees may each have a `services.dns.unit`,
-    and they are not the same node, so the namespace is part of it.
+    A trail as a Graphviz id. Two roots may each have a `services.dns.unit`,
+    under one name even, and they are not the same node. So the namespace
+    is part of it, and the root's name is not.
 
     # Type
 
@@ -34,7 +35,14 @@ let
   id = lib.concatMapStringsSep " > " (
     step:
     lib.optionalString (step.address.namespace != null) "${toString step.address.namespace}:"
-    + address.show-step step
+    + address.show-step (
+      step
+      // {
+        address = step.address // {
+          root = null;
+        };
+      }
+    )
   );
 in
 

@@ -8,7 +8,7 @@
 let
   inherit (roots) flake;
 
-  outputs = tree: (rhizome.eval { } tree).collect flake.output;
+  outputs = tree: (rhizome.eval { name = "root"; } tree).collect flake.output;
 
   failure = msg: {
     type = "ThrownError";

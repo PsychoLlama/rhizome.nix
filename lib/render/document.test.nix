@@ -105,8 +105,8 @@ in
     ];
   };
 
-  # Two projects may use one name. Their nodes are told apart by where they
-  # were loaded from.
+  # Two projects may use one name, for the root too. Their nodes are told
+  # apart by where they were loaded from.
   testDocumentKeepsNamespacesApart = {
     expr =
       let
@@ -118,6 +118,7 @@ in
           {
             address = {
               inherit namespace;
+              root = "lab";
               path = [ "services" ];
               name = "unit";
             };
@@ -125,7 +126,7 @@ in
           }
         ];
       in
-      lines "[label=\"services.unit\"]" (document {
+      lines "[label=\"lab:services.unit\"]" (document {
         routes = [
           (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
           (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
@@ -133,8 +134,8 @@ in
       });
 
     expected = [
-      ''"root > /lab:services.unit" [label="services.unit"];''
-      ''"root > /office:services.unit" [label="services.unit"];''
+      ''"root > /lab:services.unit" [label="lab:services.unit"];''
+      ''"root > /office:services.unit" [label="lab:services.unit"];''
     ];
   };
 

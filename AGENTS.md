@@ -33,3 +33,4 @@
 - An error should be clear on its own. If one needs explaining, fix the message.
 - Give a docstring a `# Type` block when the value is a function.
 - Errors start with `rhizome:` and name the path of the unit at fault.
+- A shown address is `<root name>:<path>.<attribute>`. The name is for readers. Identity is the directory.

@@ -12,6 +12,7 @@ let
     read:
     rhizome.module
       {
+        name = "test";
         root = /test;
         path = /test/default.nix;
       }
@@ -29,7 +30,7 @@ let
   # What `read` finds in the set built for `members`.
   built =
     read: members:
-    (rhizome.eval { } (
+    (rhizome.eval { name = "root"; } (
       nixpkgs.instance {
         inherit source;
         system = "x86_64-linux";
@@ -72,7 +73,7 @@ in
 
   testSetMustBeRead = {
     expr =
-      (rhizome.eval { } (
+      (rhizome.eval { name = "root"; } (
         nixpkgs.instance {
           inherit source;
           system = "x86_64-linux";
@@ -81,7 +82,7 @@ in
 
     expectedError = {
       type = "ThrownError";
-      msg = "provides `set`, which nothing in .* uses";
+      msg = "rhizome/nixpkgs:unit: provides `rhizome/nixpkgs:set`, which nothing in root > rhizome/nixpkgs:instance.x86_64-linux. uses";
     };
   };
 }

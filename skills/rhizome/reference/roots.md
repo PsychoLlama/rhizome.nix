@@ -7,7 +7,8 @@ inherit (inputs.rhizome.roots) flake nixpkgs;
 ```
 
 - Use them like any other root: include their units, state their facts, scope your own definitions to their scopes.
-- Pass them to `load` so unit files can reach them: `rhizome.lib.load ./units { inherit lib flake nixpkgs; }`.
+- Pass them to `load` so unit files can reach them: `rhizome.lib.load { name = "example"; } ./units { inherit lib flake nixpkgs; }`.
+- In errors and graphs they are `rhizome/nixpkgs` and `rhizome/flake`, so a root of your own may be called `flake`.
 
 ## nixpkgs
 
@@ -31,12 +32,12 @@ outputs = inputs:
   let
     inherit (inputs.rhizome.roots) flake;
 
-    units = inputs.rhizome.lib.load ./units {
+    units = inputs.rhizome.lib.load { name = "example"; } ./units {
       inherit (inputs.nixpkgs) lib;
       inherit (inputs.rhizome.roots) flake nixpkgs;
     };
 
-    tree = inputs.rhizome.lib.eval { name = "example"; } [
+    tree = inputs.rhizome.lib.eval { name = "outputs"; } [
       (flake.inputs inputs)
       (flake.root { inherit units; })
       flake.unit

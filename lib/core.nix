@@ -31,8 +31,10 @@ let
   identify =
     address: positions:
     let
+      # The root's name is left out: it identifies nothing.
       name =
-        lib.optionalString (address.namespace != null) "${toString address.namespace}:" + show address;
+        lib.optionalString (address.namespace != null) "${toString address.namespace}:"
+        + show (address // { root = null; });
     in
     lib.concatStrings (
       [ name ]
@@ -234,8 +236,8 @@ let
     A module: definitions that live at one path. It hands over the
     builders, and names what is exported after the attribute and the path:
 
-        dns = rhizome.module { root = ./.; path = ./services/dns.nix; } (define: self: {
-          record = define.fact { … };                            # services.dns.record
+        dns = rhizome.module { name = "lab"; root = ./.; path = ./services/dns.nix; } (define: self: {
+          record = define.fact { … };                            # lab:services.dns.record
           unit = define.unit { provides = [ (self.record "…") ]; };
         });
 
@@ -249,14 +251,17 @@ let
     for functions and `values` for constants. Anything else is rejected,
     including a definition from some other module.
 
+    - `name`: what the root is called in errors and graphs. Two roots may
+      share a name and stay apart, though nobody reading could tell them
+      apart.
     - `root`: the directory the module belongs to. It is the namespace, so
       the same file under another root is another definition.
     - `path`: the module's file, under `root`. Names start with where it
       sits: `services/dns.nix` and `services/dns/default.nix` are both
       `services.dns`.
 
-    Both are paths, and neither has to exist. Together with the attribute
-    they are what a definition is.
+    `root` and `path` are paths, and neither has to exist. Together with
+    the attribute they are what a definition is.
 
     Every definition carries its `address`, a `name` rendered from it, and
     the `file` it was written in.
@@ -264,11 +269,12 @@ let
     # Type
 
     ```
-    module :: { root :: Path, path :: Path } -> (Builders -> AttrSet -> AttrSet) -> AttrSet
+    module :: { name :: String, root :: Path, path :: Path } -> (Builders -> AttrSet -> AttrSet) -> AttrSet
     ```
   */
   module =
     {
+      name,
       root,
       path,
     }:
@@ -276,6 +282,13 @@ let
     let
       origin = {
         namespace = toString root;
+        root =
+          if lib.isString name && name != "" then
+            name
+          else
+            throw "rhizome: a module's `name` is what its root is called, a string, got ${
+              if lib.isString name then "an empty one" else "a ${builtins.typeOf name}"
+            }";
         path = segments root path;
       };
 
@@ -1229,20 +1242,19 @@ let
     everything emitted is used. Payloads stay lazy, so a host that is never
     built costs only its structure.
 
-    - `name` is what the top is called in trails and graphs: `root` unless
-      given. A project evaluating its own tree would give its own name.
+    - `name` is what the top is called in trails and graphs.
     - `scopes` lets the caller stand in for the instances a member would
       normally sit inside, to run it on its own.
 
     # Type
 
     ```
-    eval :: { name? :: String, scopes? :: [Scope] } -> Node | [Node] -> { collect :: Fact -> Any, routes :: [Route] }
+    eval :: { name :: String, scopes? :: [Scope] } -> Node | [Node] -> { collect :: Fact -> Any, routes :: [Route] }
     ```
   */
   eval =
     {
-      name ? "root",
+      name ? throw "rhizome: `eval` needs a `name`: what the tree is called in errors and graphs",
       scopes ? [ ],
     }:
     tree:
@@ -1264,7 +1276,8 @@ let
         pools = { };
       } top;
 
-      checked = lib.seq (checkOrder result.order) result.check;
+      # The name first: a tree nothing is read from still needs one.
+      checked = lib.seq name (lib.seq (checkOrder result.order) result.check);
     in
     lib.seq checked {
       collect =

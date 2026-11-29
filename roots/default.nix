@@ -6,9 +6,9 @@
 */
 let
   roots = {
-    nixpkgs = rhizome.load ./nixpkgs { inherit lib; };
+    nixpkgs = rhizome.load { name = "rhizome/nixpkgs"; } ./nixpkgs { inherit lib; };
 
-    flake = rhizome.load ./flake {
+    flake = rhizome.load { name = "rhizome/flake"; } ./flake {
       inherit lib;
       inherit (roots) nixpkgs;
     };

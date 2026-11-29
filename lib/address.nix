@@ -2,10 +2,12 @@
   Where things are, kept as data so each reader can render it to suit: an
   error, a graph, a page of documentation.
 
-  An address names a definition: `{ namespace, path, name }`.
+  An address names a definition: `{ namespace, root, path, name }`.
 
-  - `namespace`: the root it was loaded from, or null. Two projects may each
-    have a `services.dns.record`, and they are not the same one.
+  - `namespace`: the directory it was loaded from, or null. Two projects
+    may each have a `services.dns.record`, and they are not the same one.
+  - `root`: what its root is called, or null. It is for people: it tells
+    the two apart on a page, and identifies nothing.
   - `path`: the module it is in, as a list: `[ "services" "dns" ]`.
   - `name`: what the module calls it.
 
@@ -17,9 +19,9 @@
 
 let
   /**
-    An address as one name: `services.dns.record`. It is what you would
-    write after `root.` to reach the definition, so the namespace is left
-    out.
+    An address as one name: `lab:services.dns.record`. Before the colon
+    is the root's name, and after it what you would write after `root.` to
+    reach the definition. What belongs to no root is only its name.
 
     # Type
 
@@ -27,10 +29,13 @@ let
     show :: Address -> String
     ```
   */
-  show = address: lib.concatStringsSep "." (address.path ++ [ address.name ]);
+  show =
+    address:
+    lib.optionalString (address.root != null) "${address.root}:"
+    + lib.concatStringsSep "." (address.path ++ [ address.name ]);
 
   /**
-    One step of a trail: `platform.host.instance[nas-001]`.
+    One step of a trail: `lab:platform.host.instance[nas-001]`.
 
     # Type
 
@@ -55,12 +60,13 @@ in
   */
   local = name: {
     namespace = null;
+    root = null;
     path = [ ];
     inherit name;
   };
 
   /**
-    A trail as errors spell it: `root > platform.host.instance[nas-001] > services.dns.unit`.
+    A trail as errors spell it: `fleet > lab:platform.host.instance[nas-001] > lab:services.dns.unit`.
 
     # Type
 
