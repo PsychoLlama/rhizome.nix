@@ -21,8 +21,8 @@ let
           seen = define.collection { type = t.any; };
 
           reader = define.unit {
-            uses.set = nixpkgs.set;
-            provides = { set }: [ (self.seen (read set)) ];
+            uses.pkgs = nixpkgs.pkgs;
+            provides = { pkgs }: [ (self.seen (read pkgs)) ];
           };
         }
       );
@@ -41,12 +41,12 @@ in
 
 {
   testSetIsBuiltForTheSystem = {
-    expr = built (set: set.system) [ ];
+    expr = built (pkgs: pkgs.system) [ ];
     expected = [ "x86_64-linux" ];
   };
 
   testOverlaysApplyInOrder = {
-    expr = built (set: set.greeting) [
+    expr = built (pkgs: pkgs.greeting) [
       (nixpkgs.overlays (final: prev: { greeting = "hello"; }))
       (nixpkgs.overlays (final: prev: { greeting = "${prev.greeting}!"; }))
     ];
@@ -56,8 +56,8 @@ in
 
   testOnlyNamedUnfreePackagesAreAllowed = {
     expr = built (
-      set:
-      map set.allows [
+      pkgs:
+      map pkgs.allows [
         "steam"
         "slack"
       ]
@@ -82,7 +82,7 @@ in
 
     expectedError = {
       type = "ThrownError";
-      msg = "rhizome/nixpkgs:unit: provides `rhizome/nixpkgs:set`, which nothing in root > rhizome/nixpkgs:instance.x86_64-linux. uses";
+      msg = "rhizome/nixpkgs:unit: provides `rhizome/nixpkgs:pkgs`, which nothing in root > rhizome/nixpkgs:instance.x86_64-linux. uses";
     };
   };
 }

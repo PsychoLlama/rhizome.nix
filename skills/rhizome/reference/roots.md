@@ -16,12 +16,12 @@ One package set, and what shapes it.
 
 - `nixpkgs.scope`: whatever owns one package set, such as a machine or one system of a flake.
 - `nixpkgs.instance { source; system; } [ … ]`: builds one set for everything inside. `source` is a path or a flake input.
-- `nixpkgs.set`: the set, `pkgs`. Something inside must read it.
+- `nixpkgs.pkgs`: the set. Something inside must read it.
 - `nixpkgs.overlays`: a collection of overlays, applied in the order stated.
 - `nixpkgs.config.unfree-packages`: a collection of names of unfree packages to allow.
 - `nixpkgs.source`, `nixpkgs.system`: facts the instance states. Readable inside it.
 - `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `system`.
-- A unit that adds an overlay or allows a package cannot also read `set`: the set would depend on itself.
+- A unit that adds an overlay or allows a package cannot also read `pkgs`: the set would depend on itself.
 
 ## flake
 

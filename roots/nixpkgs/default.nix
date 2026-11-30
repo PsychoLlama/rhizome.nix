@@ -1,5 +1,5 @@
 /**
-  A package set, and what shapes it. Named after `import <nixpkgs> { }`.
+  A package set, and what shapes it. Named after the `nixpkgs` options of NixOS.
 */
 {
   lib,
@@ -21,9 +21,9 @@ in
   scope = define.scope { };
 
   /**
-    `pkgs`. A unit that shapes the set cannot also read it.
+    The package set. A unit that shapes it cannot also read it.
   */
-  set = define.fact {
+  pkgs = define.fact {
     scope = self.scope;
     type = t.attrs;
   };
@@ -90,7 +90,7 @@ in
         unfree-packages,
       }:
       [
-        (self.set (
+        (self.pkgs (
           import source {
             inherit system overlays;
             config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) unfree-packages;

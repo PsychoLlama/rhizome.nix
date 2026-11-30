@@ -16,13 +16,13 @@ let
         define: self: {
           # States a package and a shell made from the system's set.
           builder = define.unit {
-            uses.set = nixpkgs.set;
+            uses.pkgs = nixpkgs.pkgs;
 
             provides =
-              { set }:
+              { pkgs }:
               [
-                (flake.per-system.package { hello = "/nix/store/hello-${set.system}"; })
-                (flake.per-system.dev-shell { default = "/nix/store/shell-${set.system}"; })
+                (flake.per-system.package { hello = "/nix/store/hello-${pkgs.system}"; })
+                (flake.per-system.dev-shell { default = "/nix/store/shell-${pkgs.system}"; })
               ];
           };
         }
