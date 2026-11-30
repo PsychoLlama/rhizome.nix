@@ -61,7 +61,7 @@ in
         "steam"
         "slack"
       ]
-    ) [ (nixpkgs.config.unfree-packages "steam") ];
+    ) [ (nixpkgs.config.allow-unfree-packages "steam") ];
 
     expected = [
       [

@@ -12,7 +12,7 @@
   /**
     Names of unfree packages to allow.
   */
-  unfree-packages = define.collection {
+  allow-unfree-packages = define.collection {
     scope = root.scope;
     type = types.str;
   };

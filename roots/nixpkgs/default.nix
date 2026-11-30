@@ -79,7 +79,7 @@ in
       source = self.source;
       system = self.system;
       overlays = self.overlays;
-      inherit (root.config) unfree-packages;
+      inherit (root.config) allow-unfree-packages;
     };
 
     provides =
@@ -87,13 +87,13 @@ in
         source,
         system,
         overlays,
-        unfree-packages,
+        allow-unfree-packages,
       }:
       [
         (self.pkgs (
           import source {
             inherit system overlays;
-            config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) unfree-packages;
+            config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) allow-unfree-packages;
           }
         ))
       ];
