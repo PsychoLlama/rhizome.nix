@@ -10,7 +10,7 @@ A unit file is a function that returns an attrset of definitions. `rhizome.load`
   settings = define.collection { type = types.attrs; };   # programs.git.settings
   unit = define.unit { uses.settings = self.settings; };  # programs.git.unit
 
-  values.port = 9418;
+  vars.port = 9418;
   lib.remote = name: "git@example.com:${name}.git";
 }
 ```
@@ -26,7 +26,7 @@ A unit file is a function that returns an attrset of definitions. `rhizome.load`
 ## Rules
 
 - Every attribute is a definition, named after its root, the file's path and the attribute: `lab:programs.git.settings`. The name is what errors and graphs show.
-- Two attributes are not definitions: `lib` holds functions and `values` holds constants. Anything else is an error.
+- Two attributes are not definitions: `lib` holds functions and `vars` holds constants. Anything else is an error.
 - Refer to the file's own definitions through `self`. Never `rec` or `let`: what they see has no name yet, and using it is an error saying where it was written.
 - A definition is made with the file's own `define`. One made elsewhere is an error.
 - A file may export a use of another file's definition, given its input: `unit = host.instance { name = "web"; } [ … ];`. A bare one cannot be re-exported.

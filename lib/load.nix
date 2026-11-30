@@ -24,7 +24,7 @@
   A file returns an attrset. Each attribute is a definition, and takes its
   name from the root, the file's path and the attribute: `topic` in
   `services/ntfy.nix` is `lab:services.ntfy.topic`. Two attributes pass through
-  untouched: `lib` for functions and `values` for constants. See
+  untouched: `lib` for functions and `vars` for constants. See
   `rhizome.module`, which does the naming.
 
   The directory being loaded is the namespace, so the same path in another

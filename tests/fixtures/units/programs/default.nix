@@ -1,1 +1,1 @@
-_: { values.shared = "beside the files"; }
+_: { vars.shared = "beside the files"; }

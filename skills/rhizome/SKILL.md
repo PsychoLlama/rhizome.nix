@@ -13,7 +13,7 @@ description: Documentation for rhizome.nix, a Nix library that composes configur
 
 What the model is made of. Each page gives the fields, the rules, and a short example.
 
-- [File](./concepts/file.md): what a unit file receives and returns, how definitions get their names, `self`, `lib` and `values`.
+- [File](./concepts/file.md): what a unit file receives and returns, how definitions get their names, `self`, `lib` and `vars`.
 - [Scope and instance](./concepts/scope.md): `define.scope` and `scope.instance`. How a tree gets its shape, and how one scope can have several kinds of instance.
 - [Fact and collection](./concepts/fact.md): `define.fact` for one value, `define.collection` for many. Stating, reading, scoping, and the unread rule.
 - [Unit and group](./concepts/unit.md): `define.unit` and `define.group`. `uses`, `provides`, `includes`, typed input, when two inclusions are one, and how loops arise.

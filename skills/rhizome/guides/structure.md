@@ -7,7 +7,7 @@ What belongs where. Rhizome enforces little of this; it is what keeps a tree rea
 - One concern per file: a program, a service, a role, a machine.
 - What a consumer includes is always `unit`. Whether that is one unit or a group is the file's business.
 - Including a unit is what turns it on. There is no `enable`.
-- What another file needs that is not a fact or collection goes in `values` or `lib`: `postgres.values.port`, `backup.lib.schedule`.
+- What another file needs that is not a fact or collection goes in `vars` or `lib`: `postgres.vars.port`, `backup.lib.schedule`.
 - A script, secret or config file sits beside the unit that uses it.
 
 ## Facts and collections

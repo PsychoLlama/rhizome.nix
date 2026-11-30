@@ -248,7 +248,7 @@ let
     `rhizome.load` does this for every file, so files never call it.
 
     Two attributes are not definitions and pass through untouched: `lib`
-    for functions and `values` for constants. Anything else is rejected,
+    for functions and `vars` for constants. Anything else is rejected,
     including a definition from some other module.
 
     - `name`: what the root is called in errors and graphs. Two roots may
@@ -326,7 +326,7 @@ let
         else if lib.elem kind kinds then
           throw "rhizome: `${show address}` holds the ${kind} `${value.name}`, which another module named. A file may export a use of it, given its input, or a group that includes it"
         else
-          throw "rhizome: `${show address}` is not a definition. Functions belong in `lib` and constants in `values`"
+          throw "rhizome: `${show address}` is not a definition. Functions belong in `lib` and constants in `vars`"
       ) exported;
 
       # An attrset to name, never one definition.
@@ -385,7 +385,7 @@ let
   */
   reserved = [
     "lib"
-    "values"
+    "vars"
   ];
 
   /**

@@ -968,7 +968,7 @@ in
               office = self.floor.instance { };
 
               lib.stamp = 1;
-              values.price = 2;
+              vars.price = 2;
             }
           );
     in
@@ -983,7 +983,7 @@ in
         ];
 
         inherit (mail.letter) address file;
-        stamp = mail.lib.stamp + mail.values.price;
+        stamp = mail.lib.stamp + mail.vars.price;
         letters = (rhizome.eval { name = "root"; } mail.unit).collect mail.letter;
       };
 
@@ -1194,7 +1194,7 @@ in
         root = /test;
         path = /test/default.nix;
       } (_: _: { port = 8080; })).port;
-    expectedError = failure "`test:port` is not a definition. Functions belong in `lib` and constants in `values`";
+    expectedError = failure "`test:port` is not a definition. Functions belong in `lib` and constants in `vars`";
   };
 
   # A group passes typed input on to its members.
@@ -1280,7 +1280,7 @@ in
       expr = {
         names = builtins.attrNames units;
         programs = builtins.attrNames units.programs;
-        inherit (units.programs.values) shared;
+        inherit (units.programs.vars) shared;
         shout = units.programs.greeter.lib.shout "hi";
         named = units.programs.greeter.hello.name;
         path = units.programs.greeter.hello.address.path;
@@ -1299,7 +1299,7 @@ in
         ];
         programs = [
           "greeter"
-          "values"
+          "vars"
         ];
         shared = "beside the files";
         shout = "hi!";
@@ -1452,7 +1452,7 @@ in
   testLoadRejectsLooseValues = {
     expr =
       (rhizome.load { name = "broken"; } ../tests/fixtures/broken/shapes { inherit rhizome; }).loose.port;
-    expectedError = failure "`broken:loose.port` is not a definition. Functions belong in `lib` and constants in `values`";
+    expectedError = failure "`broken:loose.port` is not a definition. Functions belong in `lib` and constants in `vars`";
   };
 
   testLoadRejectsTwoFilesForOneName = {

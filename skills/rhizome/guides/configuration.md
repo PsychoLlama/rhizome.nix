@@ -24,7 +24,7 @@ A unit can be made configurable in four ways. They differ in who decides and how
 
 ## A constant
 
-- A value other files read straight off the file: `postgres.values.port`.
+- A value other files read straight off the file: `postgres.vars.port`.
 - Use it when the value does not depend on the tree.
 
 ## Together
