@@ -1,13 +1,13 @@
 { lib, rhizome, ... }:
 
 let
-  address = import ../address.nix { inherit lib; };
+  address = import ../../address.nix { inherit lib; };
 
   inherit (rhizome) render;
 
   document = import ./document.nix {
     inherit lib address;
-    graph = import ./graph.nix { inherit lib; };
+    graph = import ../graph.nix { inherit lib; };
     graphviz = import ./graphviz.nix { inherit lib; };
   };
 

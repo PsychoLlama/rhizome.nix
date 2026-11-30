@@ -3,9 +3,9 @@
 let
   inherit (rhizome) render;
 
-  report = import ./report.nix {
+  tables = import ./tables.nix {
     inherit lib;
-    graph = import ./graph.nix { inherit lib; };
+    graph = import ../graph.nix { inherit lib; };
   };
 
   # What the package function hands the builder, with nothing built.
@@ -27,11 +27,11 @@ in
 
   "test json names the file" = {
     expr = package.name;
-    expected = "report.json";
+    expected = "routes.json";
   };
 
-  "test json writes the report" = {
+  "test json writes the tables" = {
     expr = package.value;
-    expected = report [ ];
+    expected = tables [ ];
   };
 }

@@ -104,7 +104,7 @@
               ;
           };
 
-          report = import ./tests/report.nix { inherit pkgs rhizome; };
+          json = import ./tests/json.nix { inherit pkgs rhizome; };
         }
       );
 

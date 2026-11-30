@@ -34,10 +34,10 @@ display = { address, label }: lib.last address.path;
 - An instance is a box even with nothing inside it. One that states a value itself appears as a node inside its own box.
 - Routes between the same two nodes share one edge.
 
-## The report
+## The JSON file
 
 ```nix
-packages.report = pkgs.callPackage rhizome.render.json {
+packages.routes = pkgs.callPackage rhizome.render.json {
   inherit (result) routes;
 };
 ```
@@ -48,14 +48,14 @@ packages.report = pkgs.callPackage rhizome.render.json {
 - `nodes`: `{ id, parent, definition, label }`. Uses of units and instances. The tree is the one node with no parent, and a parent comes before what is inside it.
 - `routes`: `{ fact, from, to }`. A definition and two nodes, one row per value.
 - Nothing in it is rendered. A name is its parts, never text joined from them.
-- `$schema` names a JSON Schema in the store that describes every field. The report keeps it alive, so an editor that opens `result` can read it.
+- `$schema` names a JSON Schema in the store that describes every field. The file keeps it alive, so an editor that opens `result` can read it.
 - It covers what the routes touch. A unit that neither states nor reads anything that arrives is not in it.
 
 ```nu
-let report = open --raw result | from json
+let routes = open --raw result | from json
 
 # How many values each fact carried.
-$report.routes | get fact | uniq --count | join $report.definitions value id
+$routes.routes | get fact | uniq --count | join $routes.definitions value id
 ```
 
 ## Usage

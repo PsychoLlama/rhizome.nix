@@ -1,6 +1,6 @@
 /**
-  The routes of an evaluated tree as a report: tables of plain data, for
-  tools outside Nix to query. Each thing is stated once and referred to by
+  The routes of an evaluated tree as tables of plain data, for tools
+  outside Nix to query. Each thing is stated once and referred to by
   its `id`, which is its index in its table. Nothing in it is rendered: no
   value is a name spelled out of others.
 
@@ -19,7 +19,7 @@
   # Type
 
   ```
-  report :: [Route] -> AttrSet
+  tables :: [Route] -> AttrSet
   ```
 */
 { lib, graph }:
@@ -90,7 +90,7 @@ let
 in
 
 {
-  "$schema" = "file://${./report.schema.json}";
+  "$schema" = "file://${./routes.schema.json}";
 
   roots = lib.imap0 (id: root: { inherit id; } // root) roots.rows;
 

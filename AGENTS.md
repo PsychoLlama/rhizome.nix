@@ -5,12 +5,12 @@
 - Six kinds of definition: scope, instance, fact, collection, unit, group. A file's `define` makes them and `rhizome.module` names them after their attributes.
 - `lib/load.nix` loads a directory of unit files.
 - `lib/core.nix` defines and evaluates them. `types.nix`, `address.nix` and `render/` are independent of it.
-- `lib/render/` is everything that draws routes. Only `default.nix` there is exported, as `rhizome.render`.
+- `lib/render/` is everything that draws routes. Only its `default.nix` is exported, as `rhizome.render`.
 - `render/graph.nix` turns routes into nodes and edges, as data. The renderings share it.
-- `render/document.nix` turns that graph into a Graphviz document, and `render/graphviz.nix` prints one from Nix data. The printer knows nothing about rhizome.
-- `render/dot.nix` is `render.dot`: a package function that has Graphviz draw the document, so the package set stays the caller's.
-- `render/report.nix` turns that graph into tables of plain data, and `render/json.nix` is `render.json`: a package function that writes them as a file.
-- `render/report.schema.json` describes the report, by hand. Change it with `report.nix`. The `report` check validates one against the other.
+- Each rendering has a directory there, and its `default.nix` is a package function, so the package set stays the caller's.
+- `render/dot/` is `render.dot`, which has Graphviz draw a picture. `document.nix` turns the graph into a Graphviz document, and `graphviz.nix` prints one from Nix data. The printer knows nothing about rhizome.
+- `render/json/` is `render.json`, which writes a JSON file. `tables.nix` turns the graph into tables of plain data.
+- `render/json/routes.schema.json` describes that file, by hand. Change it with `tables.nix`. The `json` check validates one against the other.
 - `roots/` holds the roots rhizome ships with, one directory each, exported as the flake's `roots` output. `roots/default.nix` loads them. They are consumers of `lib/`, never the reverse.
 - Pure evaluation. The only dependency is nixpkgs' `lib`.
 - `README.md` is the pitch: what rhizome is and why. No reference material.

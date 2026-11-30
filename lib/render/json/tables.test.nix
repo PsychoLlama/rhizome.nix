@@ -1,9 +1,9 @@
 { lib, ... }:
 
 let
-  report = import ./report.nix {
+  tables = import ./tables.nix {
     inherit lib;
-    graph = import ./graph.nix { inherit lib; };
+    graph = import ../graph.nix { inherit lib; };
   };
 
   lab = name: path: {
@@ -37,12 +37,12 @@ let
     (route "collection" (lab "record" [ "dns" ]) dns root)
   ];
 
-  result = report routes;
+  result = tables routes;
 in
 
 {
   # Each thing once, with the tree first among the nodes.
-  testReport = {
+  testTables = {
     expr = removeAttrs result [ "$schema" ];
 
     expected = {
@@ -134,14 +134,14 @@ in
     };
   };
 
-  # An editor reads the schema from where the report says it is.
-  testReportNamesItsSchema = {
-    expr = lib.match "file:///.*report\\.schema\\.json" result."$schema" != null;
+  # An editor reads the schema from where the file says it is.
+  testTablesNameTheirSchema = {
+    expr = lib.match "file:///.*routes\\.schema\\.json" result."$schema" != null;
     expected = true;
   };
 
   testSchemaDescribesEveryTable = {
-    expr = lib.attrNames (lib.importJSON ./report.schema.json).properties;
+    expr = lib.attrNames (lib.importJSON ./routes.schema.json).properties;
     expected = lib.attrNames result;
   };
 
@@ -149,7 +149,7 @@ in
   testUsesOfOneDefinitionAreSeparateNodes = {
     expr =
       map (node: { inherit (node) definition label; })
-        (report [
+        (tables [
           (route "collection" (lab "record" [ "dns" ]) dns root)
           (route "collection" (lab "record" [ "dns" ]) (
             root
@@ -201,7 +201,7 @@ in
             })
           ];
 
-        both = report [
+        both = tables [
           (route "collection" (lab "record" [ "dns" ]) (from "/lab") root)
           (route "collection" (lab "record" [ "dns" ]) (from "/office") root)
         ];
@@ -221,15 +221,15 @@ in
   };
 
   # It is written out as JSON, so nothing in it may be a function.
-  testReportIsPlainData = {
+  testTablesArePlainData = {
     expr =
       # The schema's path keeps the schema alive, which `fromJSON` refuses.
       lib.fromJSON (lib.unsafeDiscardStringContext (lib.strings.toJSON result)) == result;
     expected = true;
   };
 
-  testReportOfNothingIsEmpty = {
-    expr = removeAttrs (report [ ]) [ "$schema" ];
+  testTablesOfNothingAreEmpty = {
+    expr = removeAttrs (tables [ ]) [ "$schema" ];
 
     expected = {
       roots = [ ];

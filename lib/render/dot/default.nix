@@ -31,7 +31,18 @@
   } -> Derivation
   ```
 */
-{ address, document }:
+{
+  lib,
+  address,
+  graph,
+}:
+
+let
+  document = import ./document.nix {
+    inherit lib address graph;
+    graphviz = import ./graphviz.nix { inherit lib; };
+  };
+in
 
 {
   runCommand,

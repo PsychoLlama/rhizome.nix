@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Rhizome report",
+  "title": "Rhizome routes",
   "description": "What travelled through one evaluated tree, and between whom. Each table states a thing once. An `id` is the row's index in its table, and other tables refer to a row by it.",
   "type": "object",
   "additionalProperties": false,
