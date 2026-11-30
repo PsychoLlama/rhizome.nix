@@ -11,26 +11,26 @@ let
     graphviz = import ./graphviz.nix { inherit lib; };
   };
 
-  trail = map (name: {
+  step = kind: name: {
     address = address.local name;
+    inherit kind;
     label = null;
-  });
+  };
 
   routes = [
     {
       fact = {
         address = address.local "message";
-        name = "message";
+        kind = "collection";
       };
-      from = trail [
-        "root"
-        "sender"
+      from = [
+        (step "instance" "root")
+        (step "unit" "sender")
       ];
-      to = trail [
-        "root"
-        "receiver"
+      to = [
+        (step "instance" "root")
+        (step "unit" "receiver")
       ];
-      single = false;
     }
   ];
 

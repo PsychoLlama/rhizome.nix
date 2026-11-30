@@ -852,7 +852,7 @@ let
 
       path = context.path ++ [
         {
-          inherit (node) address;
+          inherit (node) address kind;
           label = if label.success && lib.isString label.value then label.value else null;
         }
       ];
@@ -964,7 +964,7 @@ let
   /**
     The routes into one reader: one per value of a fact that reaches it.
     Nothing is rendered, so each end is a trail and the fact is its address
-    and name.
+    and kind.
 
     # Type
 
@@ -975,8 +975,7 @@ let
   routesTo =
     to: fact:
     map (entry: {
-      fact = { inherit (fact) address name; };
-      single = fact.kind == "fact";
+      fact = { inherit (fact) address kind; };
       from = entry.path;
       inherit to;
     });
@@ -1265,7 +1264,7 @@ let
       # The trail to whoever evaluates the tree, who reads what reaches the root.
       caller = [
         {
-          inherit (top) address;
+          inherit (top) address kind;
           label = null;
         }
       ];
@@ -1288,12 +1287,13 @@ let
           result.read fact;
 
       /**
-        Who talks to whom: one `{ fact, from, to, single }` per value
-        that reaches a reader. What reaches the root is read by the caller.
+        Who talks to whom: one `{ fact, from, to }` per value that
+        reaches a reader. What reaches the root is read by the caller.
 
-        Nothing here is rendered. `fact` is `{ address, name }`, and
-        `from` and `to` are trails: a `{ address, label }` step per
-        instance on the way down, then the node. `rhizome.render` draws them.
+        Nothing here is rendered. `fact` is `{ address, kind }`, and
+        `from` and `to` are trails: a `{ address, kind, label }` step
+        per instance on the way down, then the node. `rhizome.render`
+        draws them.
       */
       routes =
         result.routes

@@ -67,7 +67,11 @@ let
 
   # What a node or an instance is printed as: its own step, without
   # the instances above it.
-  label = node: display (lib.last node.trail);
+  label = node: display { inherit (lib.last node.trail) address label; };
+
+  instance = node: (lib.last node.trail).kind == "instance";
+
+  single = edge: edge.fact.kind == "fact";
 
   box = attrs: node: {
     inherit (node) id;
@@ -82,7 +86,7 @@ let
   inside =
     parent:
     let
-      found = lib.partition (node: node.instance) (children.${parent} or [ ]);
+      found = lib.partition instance (children.${parent} or [ ]);
     in
     {
       nodes = map (box { }) found.wrong;
@@ -105,7 +109,7 @@ let
   arrow =
     group:
     let
-      inherit (lib.head group) from to single;
+      inherit (lib.head group) from to;
     in
     {
       from = id from;
@@ -117,14 +121,14 @@ let
             map (
               edge:
               display {
-                address = edge.fact;
+                inherit (edge.fact) address;
                 label = null;
               }
             ) group
           )
         );
       }
-      // lib.optionalAttrs single {
+      // lib.optionalAttrs (single (lib.head group)) {
         style = "dashed";
         color = "gray50";
         fontcolor = "gray50";
@@ -165,9 +169,7 @@ graphviz.digraph (
     };
 
     edges = map arrow (
-      lib.attrValues (
-        lib.groupBy (edge: "${id edge.from}\n${id edge.to}\n${lib.boolToString edge.single}") edges
-      )
+      lib.attrValues (lib.groupBy (edge: "${id edge.from}\n${id edge.to}\n${edge.fact.kind}") edges)
     );
   }
 )

@@ -9,50 +9,45 @@ let
     graphviz = import ./graphviz.nix { inherit lib; };
   };
 
-  # Routes hold data, not strings: an address for the fact, and a trail
-  # for each end.
-  named = name: {
+  step = kind: name: {
     address = address.local name;
-    inherit name;
-  };
-
-  trail = map (name: {
-    address = address.local name;
+    inherit kind;
     label = null;
-  });
-
-  route = fact: from: to: {
-    fact = named fact;
-    from = trail from;
-    to = trail to;
-    single = false;
   };
 
-  sender = [
+  # Instances on the way down, then a unit.
+  unit = names: map (step "instance") (lib.init names) ++ [ (step "unit" (lib.last names)) ];
+
+  # Routes hold data, not strings: an address and a kind for the fact, and
+  # a trail for each end.
+  route = kind: fact: from: to: {
+    fact = {
+      address = address.local fact;
+      inherit kind;
+    };
+    inherit from to;
+  };
+
+  root = [ (step "instance" "root") ];
+  team = root ++ [ (step "instance" "team") ];
+
+  sender = unit [
     "root"
     "team"
     "sender"
   ];
 
-  receiver = [
+  receiver = unit [
     "root"
     "team"
     "receiver"
   ];
 
   routes = [
-    (route "message" sender receiver)
-    (route "reply" sender receiver)
-    (route "report" receiver [ "root" ])
-    (
-      route "prefix" [
-        "root"
-        "team"
-      ] sender
-      // {
-        single = true;
-      }
-    )
+    (route "collection" "message" sender receiver)
+    (route "collection" "reply" sender receiver)
+    (route "collection" "report" receiver root)
+    (route "fact" "prefix" team sender)
   ];
 
   # The lines of a document that mention `text`, without their indentation.
@@ -110,32 +105,46 @@ in
   testDocumentKeepsNamespacesApart = {
     expr =
       let
-        from = namespace: [
-          {
-            address = address.local "root";
-            label = null;
-          }
-          {
-            address = {
-              inherit namespace;
-              root = "lab";
-              path = [ "services" ];
-              name = "unit";
-            };
-            label = null;
-          }
-        ];
+        from =
+          namespace:
+          root
+          ++ [
+            {
+              address = {
+                inherit namespace;
+                root = "lab";
+                path = [ "services" ];
+                name = "unit";
+              };
+              kind = "unit";
+              label = null;
+            }
+          ];
       in
       lines "[label=\"lab:services.unit\"]" (document {
         routes = [
-          (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
-          (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
+          (route "collection" "message" (from "/lab") root)
+          (route "collection" "message" (from "/office") root)
         ];
       });
 
     expected = [
       ''"root > /lab:services.unit" [label="lab:services.unit"];''
       ''"root > /office:services.unit" [label="lab:services.unit"];''
+    ];
+  };
+
+  # An instance with nothing inside it is still a box, not a unit.
+  testDocumentDrawsAnEmptyInstanceAsABox = {
+    expr = lines "team" (document {
+      routes = [ (route "collection" "report" team root) ];
+    });
+
+    expected = [
+      ''subgraph "cluster root > team" {''
+      ''label="team";''
+      ''"root > team" [label="team", shape="plaintext"];''
+      ''"root > team" -> "root" [label="report"];''
     ];
   };
 

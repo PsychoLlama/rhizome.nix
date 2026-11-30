@@ -4,97 +4,93 @@ let
   address = import ../address.nix { inherit lib; };
   graph = import ./graph.nix { inherit lib; };
 
-  step = name: {
+  step = kind: name: {
     address = address.local name;
+    inherit kind;
     label = null;
   };
+
+  # Instances on the way down, then a unit.
+  unit = names: map (step "instance") (lib.init names) ++ [ (step "unit" (lib.last names)) ];
 
   route = fact: from: to: {
     fact = {
       address = address.local fact;
-      name = fact;
+      kind = "collection";
     };
-    from = map step from;
-    to = map step to;
-    single = false;
+    inherit from to;
   };
 
-  sender = [
+  sender = unit [
     "root"
     "team"
     "sender"
   ];
 
-  receiver = [
+  receiver = unit [
     "root"
     "team"
     "receiver"
   ];
 
-  # A node as its trail's names and whether it holds others.
-  brief = node: {
-    at = map (step: step.address.name) node.trail;
-    inherit (node) instance;
-  };
+  team = map (step "instance") [
+    "root"
+    "team"
+  ];
+
+  names = map (step: step.address.name);
 in
 
 {
   # An instance nothing flows to or from is still a node: it holds others.
   testNodesAreEveryEndAndTheInstancesAboveThem = {
-    expr = map brief (graph [ (route "message" sender receiver) ]).nodes;
+    expr = map (node: names node.trail) (graph [ (route "message" sender receiver) ]).nodes;
 
     expected = [
-      {
-        at = [ "root" ];
-        instance = true;
-      }
-      {
-        at = [
-          "root"
-          "team"
-        ];
-        instance = true;
-      }
-      {
-        at = receiver;
-        instance = false;
-      }
-      {
-        at = sender;
-        instance = false;
-      }
+      [ "root" ]
+      [
+        "root"
+        "team"
+      ]
+      [
+        "root"
+        "team"
+        "receiver"
+      ]
+      [
+        "root"
+        "team"
+        "sender"
+      ]
     ];
   };
 
   # A trail stays data, so a rendering can spell it however it likes.
   testNodeKeepsItsTrail = {
     expr = (lib.last (graph [ (route "message" sender receiver) ]).nodes).trail;
-    expected = map step sender;
+    expected = sender;
+  };
+
+  # What a node is comes from its last step, never from what is around it.
+  testNodeSaysWhatItIs = {
+    expr = map (node: (lib.last node.trail).kind) (graph [ (route "message" team team) ]).nodes;
+
+    expected = [
+      "instance"
+      "instance"
+    ];
   };
 
   testEdgesAreOnePerRoute = {
     expr =
       (graph [
         (route "message" sender receiver)
-        (route "prefix" [ "root" "team" ] sender // { single = true; })
+        (route "message" sender receiver)
       ]).edges;
 
     expected = [
-      {
-        fact = address.local "message";
-        single = false;
-        from = map step sender;
-        to = map step receiver;
-      }
-      {
-        fact = address.local "prefix";
-        single = true;
-        from = map step [
-          "root"
-          "team"
-        ];
-        to = map step sender;
-      }
+      (route "message" sender receiver)
+      (route "message" sender receiver)
     ];
   };
 
@@ -104,21 +100,24 @@ in
     expr =
       let
         from = namespace: [
-          (step "root")
+          (step "instance" "root")
           {
             address = {
               inherit namespace;
               path = [ "services" ];
               name = "unit";
             };
+            kind = "unit";
             label = null;
           }
         ];
+
+        root = [ (step "instance" "root") ];
       in
       map (node: (lib.last node.trail).address.namespace)
         (graph [
-          (route "message" [ "root" ] [ "root" ] // { from = from "/lab"; })
-          (route "message" [ "root" ] [ "root" ] // { from = from "/office"; })
+          (route "message" (from "/lab") root)
+          (route "message" (from "/office") root)
         ]).nodes;
 
     expected = [

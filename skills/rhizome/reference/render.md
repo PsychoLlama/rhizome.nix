@@ -30,10 +30,12 @@ display = { address, label }: lib.last address.path;
 ## Reading the picture
 
 - Facts are drawn dashed and grey; collections solid.
-- An instance that states a value itself appears as a node inside its own box.
+- An instance is a box even with nothing inside it. One that states a value itself appears as a node inside its own box.
 - Routes between the same two nodes share one edge.
 
 ## Usage
 
 - Expose the picture as a package. `nix build .#graph` leaves it at `result`.
-- A route is `{ fact, from, to, single }`, where `from` and `to` are lists of `{ address, label }` steps. An address is `{ namespace, path, name }`. Other renderings are ordinary Nix.
+- A route is `{ fact, from, to }`. `fact` is `{ address, kind }`, and `from` and `to` are lists of `{ address, kind, label }` steps.
+- `kind` is what the definition is: `fact` or `collection` for what flows, `unit` or `instance` for a step.
+- Other renderings are ordinary Nix.

@@ -82,7 +82,8 @@ let
   flows =
     tree:
     map (
-      route: "${route.fact.name}: ${address.show-trail route.from} -> ${address.show-trail route.to}"
+      route:
+      "${address.show route.fact.address}: ${address.show-trail route.from} -> ${address.show-trail route.to}"
     ) (rhizome.eval { name = "root"; } tree).routes;
 
   reports = tree: (rhizome.eval { name = "root"; } tree).collect report;
@@ -887,7 +888,8 @@ in
     expectedError = failure "facts form a cycle";
   };
 
-  # A route is data: the fact's address, and a trail for each end.
+  # A route is data: the fact's address and kind, and a trail for each end.
+  # Every step says what it is, so no reader has to guess.
   testRoutesAreStructured = {
     expr =
       builtins.head
@@ -901,18 +903,18 @@ in
     expected = {
       fact = {
         inherit (prefix) address;
-        name = "test:prefix";
+        kind = "fact";
       };
-
-      single = true;
 
       from = [
         {
           address = address.local "root";
+          kind = "instance";
           label = null;
         }
         {
           inherit (team) address;
+          kind = "instance";
           label = "hello";
         }
       ];
@@ -920,14 +922,17 @@ in
       to = [
         {
           address = address.local "root";
+          kind = "instance";
           label = null;
         }
         {
           inherit (team) address;
+          kind = "instance";
           label = "hello";
         }
         {
           inherit (sender) address;
+          kind = "unit";
           label = null;
         }
       ];
