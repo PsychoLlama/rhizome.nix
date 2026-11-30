@@ -103,6 +103,8 @@
               self
               ;
           };
+
+          report = import ./tests/report.nix { inherit pkgs rhizome; };
         }
       );
 

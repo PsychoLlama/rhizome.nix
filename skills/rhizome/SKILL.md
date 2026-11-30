@@ -26,7 +26,7 @@ The rest of the library, by function.
 - [eval](./reference/eval.md): `rhizome.eval`, `collect`, `routes`, `rhizome.discard`. What is checked and when, and what may be collected.
 - [types](./reference/types.md): every validator, closed records and defaults, `fact.type`, `from` and `validate`.
 - [roots](./reference/roots.md): `roots.nixpkgs` and `roots.flake`, the roots that ship with rhizome. Building a package set, and stating a flake's outputs from units.
-- [render](./reference/render.md): `rhizome.render`. Rendering routes as Graphviz, and choosing what is printed.
+- [render](./reference/render.md): `rhizome.render`. Rendering routes as Graphviz, and choosing what is printed. The routes as a JSON report.
 
 ## Guides
 

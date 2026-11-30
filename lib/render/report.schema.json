@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rhizome report",
+  "description": "What travelled through one evaluated tree, and between whom. Each table states a thing once. An `id` is the row's index in its table, and other tables refer to a row by it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "roots", "definitions", "nodes", "routes"],
+  "properties": {
+    "$schema": {
+      "description": "Where this schema is.",
+      "type": "string"
+    },
+    "roots": {
+      "description": "The directories definitions were loaded from.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/root" }
+    },
+    "definitions": {
+      "description": "Every unit, instance, fact and collection that appears in a route.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/definition" }
+    },
+    "nodes": {
+      "description": "The tree, as far as the routes touch it: uses of units and instances, and the instances above them. A parent comes before what is inside it.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/node" }
+    },
+    "routes": {
+      "description": "One per value that travelled from whoever stated it to a reader.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/route" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "root": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "directory"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": {
+          "description": "What the root is called. It is for readers, and two roots may share one.",
+          "type": "string"
+        },
+        "directory": {
+          "description": "The directory it was loaded from, which is what tells roots apart.",
+          "type": "string"
+        }
+      }
+    },
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "root", "kind", "path", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "root": {
+          "description": "The root it belongs to, in `roots`. Null for what belongs to none, such as the tree itself.",
+          "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+        },
+        "kind": {
+          "description": "A fact holds one value and a collection any number. A unit reads and states them, and an instance holds units and other instances.",
+          "enum": ["fact", "collection", "unit", "instance"]
+        },
+        "path": {
+          "description": "The file it is in, under the root's directory, one name per step.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "name": {
+          "description": "The attribute the file exports it under.",
+          "type": "string"
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "parent", "definition", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "parent": {
+          "description": "The instance it is in, in `nodes`. Null for the tree, which is the one node in nothing.",
+          "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+        },
+        "definition": {
+          "description": "The unit or instance it is a use of, in `definitions`.",
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "description": "What tells this use from others of the same definition, when it has input.",
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fact", "from", "to"],
+      "properties": {
+        "fact": {
+          "description": "The fact or collection the value was stated for, in `definitions`.",
+          "$ref": "#/$defs/id"
+        },
+        "from": {
+          "description": "Who stated it, in `nodes`.",
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "description": "Who read it, in `nodes`. The tree reads what reaches the top.",
+          "$ref": "#/$defs/id"
+        }
+      }
+    }
+  }
+}

@@ -13,6 +13,7 @@ packages.graph = pkgs.callPackage rhizome.render.dot {
 
 - `render.dot { routes; format; display ? …; }`: a package function, for `pkgs.callPackage`. Graphviz draws the picture when it is built. Instances are boxes, units are nodes, and an edge is labelled with what flows along it.
 - `format` is any output format of `dot -T`: `svg`, `png`, `pdf`, or `canon` for the Graphviz document itself.
+- `render.json { routes; }`: a package function too. It writes the routes as a JSON file of tables, for tools outside Nix.
 - The caller supplies the package set. Nothing is evaluated from one until the package is built.
 
 ## Choosing what is printed
@@ -32,6 +33,30 @@ display = { address, label }: lib.last address.path;
 - Facts are drawn dashed and grey; collections solid.
 - An instance is a box even with nothing inside it. One that states a value itself appears as a node inside its own box.
 - Routes between the same two nodes share one edge.
+
+## The report
+
+```nix
+packages.report = pkgs.callPackage rhizome.render.json {
+  inherit (result) routes;
+};
+```
+
+- Four tables. Each states a thing once, and an `id` is the row's index in its table.
+- `roots`: `{ id, name, directory }`. Where definitions were loaded from.
+- `definitions`: `{ id, root, kind, path, name }`. `kind` is `fact`, `collection`, `unit` or `instance`. `root` is null for what belongs to no root.
+- `nodes`: `{ id, parent, definition, label }`. Uses of units and instances. The tree is the one node with no parent, and a parent comes before what is inside it.
+- `routes`: `{ fact, from, to }`. A definition and two nodes, one row per value.
+- Nothing in it is rendered. A name is its parts, never text joined from them.
+- `$schema` names a JSON Schema in the store that describes every field. The report keeps it alive, so an editor that opens `result` can read it.
+- It covers what the routes touch. A unit that neither states nor reads anything that arrives is not in it.
+
+```nu
+let report = open --raw result | from json
+
+# How many values each fact carried.
+$report.routes | get fact | uniq --count | join $report.definitions value id
+```
 
 ## Usage
 

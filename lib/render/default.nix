@@ -10,6 +10,10 @@ let
 in
 
 {
+  json = import ./json.nix {
+    report = import ./report.nix { inherit lib graph; };
+  };
+
   dot = import ./dot.nix {
     inherit address;
 
