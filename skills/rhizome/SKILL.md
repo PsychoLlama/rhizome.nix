@@ -13,7 +13,7 @@ description: Documentation for rhizome.nix, a Nix library that composes configur
 
 What the model is made of. Each page gives the fields, the rules, and a short example.
 
-- [File](./concepts/file.md): what a unit file receives and returns, how definitions get their names, `self`, `lib` and `vars`.
+- [Module](./concepts/module.md): a file of definitions. What it receives and returns, how definitions get their names, `self`, `lib` and `vars`.
 - [Scope and instance](./concepts/scope.md): `define.scope` and `scope.instance`. How a tree gets its shape, and how one scope can have several kinds of instance.
 - [Fact and collection](./concepts/fact.md): `define.fact` for one value, `define.collection` for many. Stating, reading, scoping, and the unread rule.
 - [Derived](./concepts/derived.md): `define.derived`. A value computed from facts, read like one and never stated. Shared helpers that need the package set.
@@ -33,7 +33,7 @@ The rest of the library, by function.
 
 How to decide. Read these before designing a unit, not after.
 
-- [Structure](./guides/structure.md): what belongs in a file, who owns a fact, groups and profiles, directory layout, and sharing units between flakes.
+- [Structure](./guides/structure.md): what belongs in a module, who owns a fact, groups and profiles, directory layout, and sharing units between flakes.
 - [Configuration](./guides/configuration.md): the ways to make a unit configurable (typed input, a fact, a collection, a constant) and which to use when.
 - [Composition](./guides/composition.md): feeding an existing module system, reading several products from one tree, breaking loops, and values that need a package set.
 - [Testing](./guides/testing.md): evaluating a unit without the tree it normally lives in, with `scopes` or with stand-in instances.

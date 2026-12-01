@@ -2,9 +2,9 @@
 
 What belongs where. Rhizome enforces little of this; it is what keeps a tree readable as it grows.
 
-## A file
+## A module
 
-- One concern per file: a program, a service, a role, a machine.
+- One concern per module: a program, a service, a role, a machine.
 - What a consumer includes is always `unit`. Whether that is one unit or a group is the file's business.
 - Including a unit is what turns it on. There is no `enable`.
 - What another file needs that is not a fact or collection goes in `vars` or `lib`: `postgres.vars.port`, `backup.lib.schedule`.
@@ -32,6 +32,6 @@ What belongs where. Rhizome enforces little of this; it is what keeps a tree rea
 ## Sharing
 
 - Publish each loaded attrset as a flake output under `rhizome.roots`, named after its directory. Other flakes compose from it the same way local files do.
-- A unit is easy to take alone when it reads little that other files own.
+- A module is easy to take alone when it reads little that other modules own.
 - A scope declares nothing about where it sits, so a unit travels to any tree that provides the facts it reads. Publishing the scopes and their instances alongside makes that easy.
 - Settings a consumer would want to change should be reachable. See [configuration](./configuration.md).

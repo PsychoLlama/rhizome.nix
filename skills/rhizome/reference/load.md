@@ -1,6 +1,6 @@
 # load
 
-Mirror a directory of unit files as one attrset: `programs/git.nix` is `units.programs.git`.
+Mirror a directory of modules as one attrset: `programs/git.nix` is `units.programs.git`.
 
 ```nix
 units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
@@ -10,7 +10,7 @@ units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
 
 - `rhizome.load { name; } directory args`: returns the attrset, called a root.
 - `name` is required. It is what the root is called in errors and graphs: `lab:programs.git.unit`.
-- Every file is a function, called with `args` plus `define`, `self`, `root` and `types`. See [file](../concepts/file.md).
+- Every file is a function, called with `args` plus `define`, `self`, `root` and `types`. See [module](../concepts/module.md).
 
 ## Rules
 
@@ -18,7 +18,7 @@ units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
 - A directory's `default.nix` holds what belongs to the directory itself. Its attributes sit beside the directory's files, and may not share a name with one.
 - `foo.nix` beside a directory `foo` is an error.
 - Skipped: names starting with `_`, files ending `.test.nix`, and anything that is not Nix.
-- Keep plain modules, package expressions and other helpers under `_` names so they are not loaded as units.
+- Keep NixOS modules, package expressions and other helpers under `_` names so they are not loaded as rhizome modules.
 - References between files are lazy, so two files may refer to each other.
 - The directory loaded is part of every definition's identity. The same path in another project is a different definition.
 - The name identifies nothing. Two roots under one name stay apart and read alike, so pick one that is clear beside other projects' roots. A project with several can qualify them: `lab/hosts`.
@@ -27,5 +27,5 @@ units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
 
 - Expose each loaded attrset as a flake output under `rhizome.roots`, named after its directory: `rhizome.roots.units = units;`.
 - Another flake can then include any unit from it, or state its facts: `inputs.other.rhizome.roots.units.programs.git.unit`.
-- See [structure](../guides/structure.md) for what makes a unit easy to take alone.
+- See [structure](../guides/structure.md) for what makes a module easy to take alone.
 - Rhizome's own are the exception, at `inputs.rhizome.roots`. See [roots](./roots.md).

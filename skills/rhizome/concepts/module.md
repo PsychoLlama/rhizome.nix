@@ -1,6 +1,6 @@
-# File
+# Module
 
-A unit file is a function that returns an attrset of definitions. `rhizome.load` calls it and names what it returns.
+A module is a file of definitions: a function that returns an attrset of them. `rhizome.load` calls it and names what it returns.
 
 ```nix
 # units/programs/git.nix
@@ -38,5 +38,5 @@ A unit file is a function that returns an attrset of definitions. `rhizome.load`
 
 ## Without a file
 
-- `rhizome.module { name; root; path; } (define: self: { … })` names the same kind of attrset. `name` is what the root is called, `root` the directory it belongs to and `path` its file under that. Both are paths, and neither has to exist. Tests use it.
+- `rhizome.module { name; root; path; } (define: self: { … })` makes a module in place. `name` is what the root is called, `root` the directory it belongs to and `path` its file under that. Both are paths, and neither has to exist. Tests use it.
 - Every definition carries the `file` it was written in: the module's `path`.

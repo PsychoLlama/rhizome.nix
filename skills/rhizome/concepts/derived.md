@@ -43,5 +43,5 @@ json = define.derived {
 
 - A value several units would each work out from the same facts.
 - A helper that needs a fact, where a function in `lib` would have every caller pass it in.
-- Not for a pure function or a constant. Those are `lib` and `vars`. See [file](./file.md).
+- Not for a pure function or a constant. Those are `lib` and `vars`. See [module](./module.md).
 - Not for what needs a module system's `config`. That stays inside the module.

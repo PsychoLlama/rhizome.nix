@@ -24,7 +24,7 @@ Units are plain values, so a unit is tested by evaluating a small tree that hold
 
 ## Without files
 
-- `rhizome.module { name = "test"; root = /test; path = /test/default.nix; } (define: self: { … })` makes definitions in place, for a test that should not depend on a directory. See [file](../concepts/file.md).
+- `rhizome.module { name = "test"; root = /test; path = /test/default.nix; } (define: self: { … })` makes definitions in place, for a test that should not depend on a directory. See [module](../concepts/module.md).
 
 ## What to test
 

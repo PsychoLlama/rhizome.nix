@@ -1,7 +1,7 @@
 { lib }:
 
 /**
-  Load a directory of unit files as a root, one attrset that mirrors it:
+  Load a directory of modules as a root, one attrset that mirrors it:
   `services/ntfy.nix` is `units.services.ntfy`.
 
       units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
@@ -99,9 +99,9 @@ lib.seq name (
               [ ]
             else
               let
-                unit = lib.removeSuffix ".nix" name;
+                module = lib.removeSuffix ".nix" name;
               in
-              [ (lib.nameValuePair unit (file (path + "/${name}"))) ]
+              [ (lib.nameValuePair module (file (path + "/${name}"))) ]
           ) entries
         );
 
