@@ -2,9 +2,9 @@
 
 /**
   Load a directory of modules as a root, one attrset that mirrors it:
-  `services/ntfy.nix` is `units.services.ntfy`.
+  `services/ntfy.nix` is `lab.services.ntfy`.
 
-      units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
+      lab = rhizome.load { name = "lab"; } ./roots/lab { inherit inputs lib; };
 
   `name` is what the root is called in errors and graphs, where its
   definitions read `lab:services.ntfy.topic`. Pick one that will still be
@@ -16,7 +16,8 @@
   - `root`: the whole root, so any file can reach any other.
   - `self`: what this file returns, with its definitions named.
   - `define`: the builders: `define.scope`, `define.fact`,
-    `define.collection`, `define.component` and `define.group`.
+    `define.collection`, `define.derived`, `define.component` and
+    `define.group`.
 
   The library itself is not passed. A file that needs it, to evaluate a
   tree of its own, can be given it with the other arguments.

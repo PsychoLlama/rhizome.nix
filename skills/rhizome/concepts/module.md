@@ -3,7 +3,7 @@
 A module is a file of definitions: a function that returns an attrset of them. `rhizome.load` calls it and names what it returns.
 
 ```nix
-# units/programs/git.nix
+# roots/lab/programs/git.nix
 { types, root, self, define, ... }:
 
 {

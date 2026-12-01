@@ -37,7 +37,7 @@ in
       (flake.overlay { first = final: prev: { }; })
       (flake.nixos-configuration { web = machine "web"; })
       (flake.nixos-configuration { db = machine "db"; })
-      (flake.root { units = { }; })
+      (flake.root { lab = { }; })
       (flake.template {
         basic = {
           description = "A start";
@@ -52,7 +52,7 @@ in
         web = machine "web";
         db = machine "db";
       };
-      rhizome.roots.units = { };
+      rhizome.roots.lab = { };
       templates.basic = {
         description = "A start";
         path = /templates/basic;
@@ -102,10 +102,10 @@ in
   testNameStatedTwiceFails = {
     expr = outputs [
       flake.unit
-      (flake.root { units = { }; })
-      (flake.root { units = { }; })
+      (flake.root { lab = { }; })
+      (flake.root { lab = { }; })
     ];
 
-    expectedError = failure "rhizome: flake output `rhizome.roots.units` is stated more than once";
+    expectedError = failure "rhizome: flake output `rhizome.roots.lab` is stated more than once";
   };
 }

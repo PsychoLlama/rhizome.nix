@@ -25,7 +25,7 @@ What belongs where. Rhizome enforces little of this; it is what keeps a tree rea
 
 ## Layout
 
-- One directory, loaded with [load](../reference/load.md), so a file's path is its name.
+- One directory for each root, loaded with [load](../reference/load.md), so a file's path is its name. Keep them together: `roots/lab`, `roots/hosts`.
 - Group by what a thing is: scopes and what is shared together, then programs, services, roles, and the trees that say what exists.
 - The trees are files too: a machine is `unit = host.instance { … } [ … ];` in a file of its own.
 

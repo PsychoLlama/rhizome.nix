@@ -1,9 +1,9 @@
 # load
 
-Mirror a directory of modules as one attrset: `programs/git.nix` is `units.programs.git`.
+Mirror a directory of modules as one attrset: `programs/git.nix` is `lab.programs.git`.
 
 ```nix
-units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
+lab = rhizome.load { name = "lab"; } ./roots/lab { inherit inputs lib; };
 ```
 
 ## Signature
@@ -25,7 +25,7 @@ units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
 
 ## Publishing
 
-- Expose each loaded attrset as a flake output under `rhizome.roots`, named after its directory: `rhizome.roots.units = units;`.
-- Another flake can then include any component from it, or state its facts: `inputs.other.rhizome.roots.units.programs.git.unit`.
+- Expose each loaded attrset as a flake output under `rhizome.roots`, named after its directory: `rhizome.roots.lab = lab;`.
+- Another flake can then include any component from it, or state its facts: `inputs.other.rhizome.roots.lab.programs.git.unit`.
 - See [structure](../guides/structure.md) for what makes a module easy to take alone.
 - Rhizome's own are the exception, at `inputs.rhizome.roots`. See [roots](./roots.md).

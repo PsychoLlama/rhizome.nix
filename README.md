@@ -28,7 +28,7 @@ Rhizome sits above the module system. Components state typed facts and read them
 A laptop, two users, and components configuring `git` and `delta` programs.
 
 ```nix
-# units/programs/git.nix
+# roots/lab/programs/git.nix
 { lib, types, root, self, define, ... }:
 
 {
@@ -54,7 +54,7 @@ A laptop, two users, and components configuring `git` and `delta` programs.
 ```
 
 ```nix
-# units/programs/delta.nix
+# roots/lab/programs/delta.nix
 { root, define, ... }:
 
 {
@@ -66,7 +66,7 @@ A laptop, two users, and components configuring `git` and `delta` programs.
 ```
 
 ```nix
-# units/hosts/laptop.nix
+# roots/lab/hosts/laptop.nix
 { root, ... }:
 
 let

@@ -1293,22 +1293,22 @@ in
 
   testLoadMirrorsTheDirectory =
     let
-      units = rhizome.load { name = "fixture"; } ../tests/fixtures/units { greeting = "hello"; };
+      root = rhizome.load { name = "fixture"; } ../tests/fixtures/root { greeting = "hello"; };
     in
     {
       expr = {
-        names = builtins.attrNames units;
-        programs = builtins.attrNames units.programs;
-        inherit (units.programs.vars) shared;
-        shout = units.programs.greeter.lib.shout "hi";
-        named = units.programs.greeter.hello.name;
-        path = units.programs.greeter.hello.address.path;
-        namespace = units.programs.greeter.hello.address.namespace == toString ../tests/fixtures/units;
+        names = builtins.attrNames root;
+        programs = builtins.attrNames root.programs;
+        inherit (root.programs.vars) shared;
+        shout = root.programs.greeter.lib.shout "hi";
+        named = root.programs.greeter.hello.name;
+        path = root.programs.greeter.hello.address.path;
+        namespace = root.programs.greeter.hello.address.namespace == toString ../tests/fixtures/root;
 
-        file = units.programs.greeter.hello.file == ../tests/fixtures/units/programs/greeter.nix;
+        file = root.programs.greeter.hello.file == ../tests/fixtures/root/programs/greeter.nix;
 
         # Files receive the arguments, and reach each other through `root`.
-        said = (rhizome.eval { name = "root"; } units.programs.greeter.unit).collect units.platform.said;
+        said = (rhizome.eval { name = "root"; } root.programs.greeter.unit).collect root.platform.said;
       };
 
       expected = {
@@ -1350,7 +1350,7 @@ in
 
   # A root is named by whoever loads it. Nothing is guessed from the directory.
   testLoadNeedsAName = {
-    expr = rhizome.load ../tests/fixtures/units { greeting = "hello"; };
+    expr = rhizome.load ../tests/fixtures/root { greeting = "hello"; };
     expectedError = failure "rhizome: `load` takes `. name; .` first, what the root is called in errors and graphs, then the directory and the arguments";
   };
 

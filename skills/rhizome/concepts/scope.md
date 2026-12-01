@@ -3,7 +3,7 @@
 A scope is a kind of place in the tree, such as a host or a user. An instance is one of them, holding members.
 
 ```nix
-# units/platform/user.nix
+# roots/lab/platform/user.nix
 {
   scope = define.scope { };
 
