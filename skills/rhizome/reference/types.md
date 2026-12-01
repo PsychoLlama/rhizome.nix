@@ -15,6 +15,7 @@ Validators for what is stated and for the input of units, groups and instances. 
 - `t.attrs-of type`: an attrset whose every value is of one type.
 - `t.either a b`: a value of one type or the other.
 - `t.default type value`: a record field that may be left out, and what it is then.
+- `t.optional type`: a value that may be null, and a record field that is null when left out.
 
 ## Records
 
@@ -22,7 +23,6 @@ Validators for what is stated and for the input of units, groups and instances. 
 - A field the record does not declare is an error. So is a missing one, unless it has a `default`.
 - Records nest, and `list` and `attrs-of` accept one directly: `t.list { host = t.str; port = t.int; }`.
 - Defaults are filled in when a value is validated, including inside lists and attrsets.
-- An optional value is `t.default (t.either type t.null) null`.
 
 ## Reuse
 

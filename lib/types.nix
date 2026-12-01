@@ -44,6 +44,9 @@ let
   explain =
     type: value:
     if type ? explain then type.explain value else "expected ${type.name}, got ${describe value}";
+
+  # The `rec` below names a type `null`, which hides the value there.
+  absent = null;
 in
 
 rec {
@@ -224,6 +227,18 @@ rec {
     ```
   */
   default = type: value: from type // { default = value; };
+
+  /**
+    A value that may be null, and a record field that is null when left
+    out.
+
+    # Type
+
+    ```
+    optional :: Type | AttrSet -> Type
+    ```
+  */
+  optional = type: default (either type null) absent;
 
   /**
     Lets a plain attrset of types stand in for `record`.

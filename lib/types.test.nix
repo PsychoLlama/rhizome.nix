@@ -144,6 +144,46 @@ in
     ];
   };
 
+  testOptionalIsNullWhenLeftOut = {
+    expr = t.validate "here" (t.from {
+      name = t.str;
+      port = t.optional t.int;
+    }) { name = "web"; };
+
+    expected = {
+      name = "web";
+      port = null;
+    };
+  };
+
+  testOptionalTakesTheValueOrNull = {
+    expr = map (t.validate "here" (t.from { port = t.optional t.int; })) [
+      { port = 80; }
+      { port = null; }
+    ];
+
+    expected = [
+      { port = 80; }
+      { port = null; }
+    ];
+  };
+
+  testOptionalStillChecksTheValue = {
+    expr = t.validate "here" (t.from { port = t.optional t.int; }) { port = "80"; };
+    expectedError = failure "rhizome: here: port: expected int or null, got a string";
+  };
+
+  # A plain record stands in, and its own defaults are filled.
+  testOptionalTakesAPlainRecord = {
+    expr = t.validate "here" (t.from {
+      tls = t.optional {
+        verify = t.default t.bool true;
+      };
+    }) { tls = { }; };
+
+    expected.tls.verify = true;
+  };
+
   testValidateNamesWhereAndWhat = {
     expr = t.validate "here" t.str 1;
     expectedError = failure "rhizome: here: expected str, got a int";
