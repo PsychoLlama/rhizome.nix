@@ -35,6 +35,7 @@ A module is a file of definitions: a function that returns an attrset of them. `
 
 - `unit` is the attribute a consumer includes.
 - An instance of a scope is exported as `instance`, beside its `scope`.
+- Alias `self` to the name other modules see: `let git = self;` in `programs/git.nix`. A definition then reads the same inside its module as outside, `git.settings` everywhere.
 
 ## Without a file
 
