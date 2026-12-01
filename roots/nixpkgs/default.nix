@@ -71,31 +71,41 @@ in
   });
 
   /**
+    What a set here is imported with, apart from its source: the system,
+    the overlays and the `config`. For a second set built to match, such
+    as another channel: `import other options`.
+  */
+  options = define.derived {
+    scope = self.scope;
+
+    uses = {
+      system = self.system;
+      overlays = self.overlays;
+      inherit (root.config) allow-unfree-packages;
+    };
+
+    value =
+      {
+        system,
+        overlays,
+        allow-unfree-packages,
+      }:
+      {
+        inherit system overlays;
+        config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) allow-unfree-packages;
+      };
+  };
+
+  /**
     Builds the set. Included by `instance`; include it directly only where
     something else states `source` and `system`.
   */
   unit = define.component {
     uses = {
       source = self.source;
-      system = self.system;
-      overlays = self.overlays;
-      inherit (root.config) allow-unfree-packages;
+      options = self.options;
     };
 
-    provides =
-      {
-        source,
-        system,
-        overlays,
-        allow-unfree-packages,
-      }:
-      [
-        (self.pkgs (
-          import source {
-            inherit system overlays;
-            config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) allow-unfree-packages;
-          }
-        ))
-      ];
+    provides = { source, options }: [ (self.pkgs (import source options)) ];
   };
 }

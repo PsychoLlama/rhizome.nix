@@ -71,6 +71,65 @@ in
     ];
   };
 
+  # A second set, from another source, is shaped like the first.
+  testOptionsBuildAMatchingSet = {
+    expr =
+      let
+        other = (
+          rhizome.module
+            {
+              name = "test";
+              root = /test;
+              path = /test/other.nix;
+            }
+            (
+              define: self: {
+                seen = define.collection { type = t.any; };
+
+                reader = define.component {
+                  uses.options = nixpkgs.options;
+                  provides =
+                    { options }:
+                    [
+                      (self.seen (
+                        let
+                          pkgs = import source options;
+                        in
+                        {
+                          inherit (pkgs) system greeting;
+                          steam = pkgs.allows "steam";
+                        }
+                      ))
+                    ];
+                };
+              }
+            )
+        );
+      in
+      (rhizome.eval { name = "root"; } (
+        nixpkgs.instance
+          {
+            inherit source;
+            system = "x86_64-linux";
+          }
+          [
+            (local (pkgs: pkgs.system)).reader
+            other.reader
+            (nixpkgs.overlays (final: prev: { greeting = "hello"; }))
+            (nixpkgs.config.allow-unfree-packages "steam")
+          ]
+      )).collect
+        other.seen;
+
+    expected = [
+      {
+        system = "x86_64-linux";
+        greeting = "hello";
+        steam = true;
+      }
+    ];
+  };
+
   testSetMustBeRead = {
     expr =
       (rhizome.eval { name = "root"; } (

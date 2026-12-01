@@ -20,8 +20,9 @@ One package set, and what shapes it.
 - `nixpkgs.overlays`: a collection of overlays, applied in the order stated.
 - `nixpkgs.config.allow-unfree-packages`: a collection of names of unfree packages to allow.
 - `nixpkgs.source`, `nixpkgs.system`: facts the instance states. Readable inside it.
+- `nixpkgs.options`: a derived value, `{ system, overlays, config }`: what the set is imported with, apart from its source. Build a second set to match with `import other options`, such as another channel.
 - `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `system`.
-- A component that adds an overlay or allows a package cannot also read `pkgs`: the set would depend on itself.
+- A component that adds an overlay or allows a package cannot also read `pkgs` or `options`: the set would depend on itself.
 
 ## flake
 
