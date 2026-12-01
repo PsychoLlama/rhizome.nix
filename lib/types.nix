@@ -85,7 +85,8 @@ rec {
   module = mk "module" (value: lib.isFunction value || lib.isAttrs value || lib.isPath value);
 
   /**
-    A value of one type or the other.
+    A value of one type or the other. Defaults are filled by the first
+    type the value satisfies.
 
     # Type
 
@@ -99,7 +100,10 @@ rec {
       first = from a;
       second = from b;
     in
-    mk "${first.name} or ${second.name}" (value: first.check value || second.check value);
+    mk "${first.name} or ${second.name}" (value: first.check value || second.check value)
+    // {
+      fill = value: if first.check value then first.fill value else second.fill value;
+    };
 
   /**
     A list whose every element is of one type. A plain attrset of types

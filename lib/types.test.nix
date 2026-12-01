@@ -132,6 +132,18 @@ in
     };
   };
 
+  testEitherFillsDefaults = {
+    expr = map (t.validate "here" (t.either { port = t.default t.int 80; } t.str)) [
+      { }
+      "web"
+    ];
+
+    expected = [
+      { port = 80; }
+      "web"
+    ];
+  };
+
   testValidateNamesWhereAndWhat = {
     expr = t.validate "here" t.str 1;
     expectedError = failure "rhizome: here: expected str, got a int";
