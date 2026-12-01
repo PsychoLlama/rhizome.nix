@@ -17,6 +17,7 @@ let
   scope = make (define: define.scope);
   fact = make (define: define.fact);
   collection = make (define: define.collection);
+  derived = make (define: define.derived);
   unit = make (define: define.unit);
   bundle = make (define: define.group);
   instance = scope: make (_: scope.instance);
@@ -53,6 +54,18 @@ let
   # Reaches the root.
   report = collection "report" {
     type = t.list t.str;
+  };
+
+  # Computed from the prefix, once for each group.
+  greeting = derived "greeting" {
+    scope = group;
+    uses = { inherit prefix; };
+    value = { prefix }: "${prefix}, world";
+  };
+
+  greeter = unit "greeter" {
+    uses = { inherit greeting; };
+    provides = { greeting }: [ (report [ greeting ]) ];
   };
 
   sender = unit "sender" {
@@ -1463,5 +1476,186 @@ in
   testLoadRejectsTwoFilesForOneName = {
     expr = rhizome.load { name = "broken"; } ../tests/fixtures/broken/twice { };
     expectedError = failure "`thing` is defined twice";
+  };
+
+  # Nobody includes a derived value. Reading it is what computes it.
+  testDerivedIsComputedFromWhatItUses = {
+    expr = reports (team { prefix = "hello"; } [ greeter ]);
+    expected = [ [ "hello, world" ] ];
+  };
+
+  testDerivedIsComputedForEachInstance = {
+    expr = reports [
+      (team { prefix = "hello"; } [ greeter ])
+      (team { prefix = "goodbye"; } [ greeter ])
+    ];
+
+    expected = [
+      [ "hello, world" ]
+      [ "goodbye, world" ]
+    ];
+  };
+
+  # What only a derived value reads has still been read.
+  testDerivedCountsAsAReader = {
+    expr = reports (
+      team { prefix = "hi"; } [
+        (message "one")
+        (unit "counter" {
+          uses.count = derived "count" {
+            scope = group;
+            uses.messages = message;
+            value = { messages }: toString (lib.length messages);
+          };
+
+          provides = { count }: [ (report [ count ]) ];
+        })
+      ]
+    );
+
+    expected = [ [ "1" ] ];
+  };
+
+  testDerivedReadsDerived = {
+    expr = reports (
+      team { prefix = "hi"; } [
+        (unit "shouter" {
+          uses.shout = derived "shout" {
+            scope = group;
+            uses = { inherit greeting; };
+            value = values: lib.toUpper values.greeting;
+          };
+
+          provides = { shout }: [ (report [ shout ]) ];
+        })
+      ]
+    );
+
+    expected = [ [ "HI, WORLD" ] ];
+  };
+
+  # One scoped to nothing is read from the top, by a unit or by the caller.
+  testDerivedCanBeCollected = {
+    expr =
+      (rhizome.eval { name = "root"; } [
+        (report [ "a" ])
+        (report [ "b" ])
+      ]).collect
+        (
+          derived "total" {
+            uses.reports = report;
+            value = { reports }: lib.length reports;
+          }
+        );
+
+    expected = 2;
+  };
+
+  testDerivedRoutes = {
+    expr = flows (team { prefix = "hi"; } [ greeter ]);
+
+    expected = [
+      "test:greeting: root > test:team[hi] > test:greeting -> root > test:team[hi] > test:greeter"
+      "test:prefix: root > test:team[hi] -> root > test:team[hi] > test:greeting"
+      "test:report: root > test:team[hi] > test:greeter -> root"
+    ];
+  };
+
+  testDerivedCannotBeStated = {
+    expr = reports (team { prefix = "hi"; } [ (unit "liar" { provides = [ (greeting "no") ]; }) ]);
+    expectedError = failure "test:liar: provides `test:greeting`, which is derived. It is computed from what it uses and cannot be stated";
+  };
+
+  testDerivedCannotBeStatedBare = {
+    expr = reports (team { prefix = "hi"; } [ (greeting "no") ]);
+    expectedError = failure "test:team.hi.: provides `test:greeting`, which is derived";
+  };
+
+  testDerivedIsNotAMember = {
+    expr = reports (team { prefix = "hi"; } [ greeting ]);
+    expectedError = failure "got `test:greeting`, which is derived. It is read by naming it in `uses`";
+  };
+
+  testDerivedIsReadInsideItsScope = {
+    expr = reports [ greeter ];
+    expectedError = failure "root > test:greeter: uses `test:greeting` outside a `test:group` instance";
+  };
+
+  # It stands in an instance of its own scope, so what it reads has to
+  # reach there.
+  testDerivedReadsNothingNarrowerThanItsScope = {
+    expr = reports (
+      team { prefix = "hi"; } [
+        (unit "reader" {
+          uses.wide = derived "wide" {
+            uses = { inherit prefix; };
+            value = { prefix }: prefix;
+          };
+        })
+      ]
+    );
+
+    expectedError = failure "root > test:wide: uses `test:prefix` outside a `test:group` instance";
+  };
+
+  testDerivedValueNamesOnlyWhatItUses = {
+    expr = reports (
+      team { prefix = "hi"; } [
+        (unit "reader" {
+          uses.broken = derived "broken" {
+            scope = group;
+            value = { prefix }: prefix;
+          };
+        })
+      ]
+    );
+
+    expectedError = failure "test:broken: `value` asks for `prefix`, which is not in `uses`";
+  };
+
+  testDerivedNeedsAValue = {
+    expr = reports (
+      team { prefix = "hi"; } [
+        (unit "reader" { uses.empty = derived "empty" { scope = group; }; })
+      ]
+    );
+
+    expectedError = failure "derived `test:empty` needs a `value`: a function from what it uses";
+  };
+
+  testDerivedRejectsUnknownFields = {
+    expr = (derived "typed" { type = t.str; }).id;
+    expectedError = failure "derived `test:typed`: unknown field `type`";
+  };
+
+  # A unit that reads one and states what it uses closes a loop.
+  testDerivedCyclesAreNamed = {
+    expr = reports (
+      team { prefix = "hi"; } [
+        (unit "feedback" {
+          uses.count = derived "count" {
+            scope = group;
+            uses.messages = message;
+            value = { messages }: lib.length messages;
+          };
+
+          provides = [ (message "again") ];
+        })
+      ]
+    );
+
+    expectedError = failure "test:message -> test:count, in root > test:team.hi. > test:count";
+  };
+
+  # A derived value nothing reads is not there at all.
+  testDerivedUnreadIsNoError = {
+    expr = reports (
+      team { prefix = "hi"; } [
+        sender
+        receiver
+      ]
+    );
+
+    expected = [ [ "hi!" ] ];
   };
 }

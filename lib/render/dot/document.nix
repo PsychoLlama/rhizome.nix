@@ -2,7 +2,8 @@
   The routes as a Graphviz document. Instances are boxes, nodes are
   units, and an edge is labelled with the facts that flow along it.
   Single values, such as a host's name, are dashed. An instance that
-  writes a value itself appears as a node inside its own box.
+  writes a value itself appears as a node inside its own box. A derived
+  value is a node too, in the instance it was computed in.
 
   `display` changes only what is printed. Nodes are still told apart by
   where they are.
@@ -71,7 +72,7 @@ let
 
   instance = node: (lib.last node.trail).kind == "instance";
 
-  single = edge: edge.fact.kind == "fact";
+  single = edge: edge.fact.kind != "collection";
 
   box = attrs: node: {
     inherit (node) id;

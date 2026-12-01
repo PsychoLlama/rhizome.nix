@@ -17,7 +17,7 @@ A unit file is a function that returns an attrset of definitions. `rhizome.load`
 
 ## Arguments
 
-- `define`: the builders. `define.scope`, `define.fact`, `define.collection`, `define.unit`, `define.group`.
+- `define`: the builders. `define.scope`, `define.fact`, `define.collection`, `define.derived`, `define.unit`, `define.group`.
 - `self`: what this file returns, with its definitions named.
 - `root`: the whole root, as `load` returns it. Any file reaches any other through it, and itself too: `root.programs.git` is `self`.
 - `types`: the validators. See [types](../reference/types.md).

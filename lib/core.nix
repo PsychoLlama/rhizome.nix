@@ -241,8 +241,8 @@ let
           unit = define.unit { provides = [ (self.record "…") ]; };
         });
 
-    - `define`: the builders `scope`, `fact`, `collection`, `unit` and `group`.
-      There are no others, so nothing is defined outside a module.
+    - `define`: the builders `scope`, `fact`, `collection`, `derived`, `unit`
+      and `group`. There are no others, so nothing is defined outside a module.
     - `self`: what the module exports, named.
 
     `rhizome.load` does this for every file, so files never call it.
@@ -300,6 +300,7 @@ let
         scope = builder "scope" nameScope;
         fact = builder "fact" nameFact;
         collection = builder "collection" nameCollection;
+        derived = builder "derived" nameDerived;
         unit = builder "unit" nameUnit;
         group = builder "group" nameGroup;
       };
@@ -394,6 +395,7 @@ let
   kinds = [
     "fact"
     "collection"
+    "derived"
     "unit"
     "group"
     "scope"
@@ -580,6 +582,165 @@ let
       ]
       ++ fields
     ) record) self;
+
+  /**
+    One value computed from facts, where a fact is stated: a host's
+    address worked out from its name and its network, a script writer
+    built from the package set.
+
+        domain = define.derived {
+          scope = host.scope;
+          uses = { inherit (host) name; inherit (datacenter) zone; };
+          value = { name, zone }: "${name}.${zone}";
+        };
+
+    - `scope` bounds it. It is computed once inside each instance of that
+      scope, when something there reads it.
+    - `uses`: the facts it reads, each under a local name. Each is scoped
+      to its scope or to one around it.
+    - `value`: a function from what it uses to the value.
+
+    It is read like a fact, by naming it in `uses`. It is never stated and
+    never a member: it is there wherever its scope is. One that nothing
+    reads costs nothing and is no error.
+
+    # Type
+
+    ```
+    nameDerived :: Address -> Position | Null -> { scope? :: Scope, uses? :: AttrSet, value :: AttrSet -> Any } -> Derived
+    ```
+  */
+  nameDerived =
+    address: position: definition:
+    let
+      name = show address;
+
+      record =
+        if lib.isAttrs definition then
+          definition
+        else
+          throw "rhizome: derived `${name}` is a record, got a ${builtins.typeOf definition}";
+
+      self = {
+        kind = "derived";
+        inherit address name;
+        id = identify address [
+          position
+          (
+            if record ? scope then
+              lib.unsafeGetAttrPos "scope" record
+            else if record ? value then
+              lib.unsafeGetAttrPos "value" record
+            else
+              null
+          )
+        ];
+        scope = named "rhizome: derived `${name}`: `scope`" (record.scope or root);
+        uses = record.uses or { };
+        value =
+          record.value or (throw "rhizome: derived `${name}` needs a `value`: a function from what it uses");
+
+        # Stating one is the mistake to report, and a throw here would be
+        # swallowed while a unit is probed. So it makes an emission, and
+        # `stateable` objects where the emission lands.
+        __functor = self: value: {
+          __emission = true;
+          fact = self;
+          each = false;
+          inherit value;
+        };
+      };
+    in
+    lib.seq (known "derived `${name}`" [
+      "scope"
+      "uses"
+      "value"
+    ] record) self;
+
+  /**
+    Pass along what an emission states, or throw when it has no name yet
+    or is derived, which is computed and never stated.
+
+    # Type
+
+    ```
+    stateable :: String -> Fact -> Fact
+    ```
+  */
+  stateable =
+    where: fact:
+    if (named "rhizome: ${where}: provides" fact).kind == "derived" then
+      throw "rhizome: ${where}: provides `${fact.name}`, which is derived. It is computed from what it uses and cannot be stated"
+    else
+      fact;
+
+  /**
+    What a function of a definition's uses is given: every value, or only
+    the ones it names.
+
+    # Type
+
+    ```
+    pick :: (AttrSet -> a) -> AttrSet -> AttrSet
+    ```
+  */
+  pick =
+    function: values:
+    let
+      formals = lib.functionArgs function;
+    in
+    if formals == { } then values else lib.intersectAttrs formals values;
+
+  /**
+    A derived value inside one instance of its scope: what it reads there,
+    and the value. It stands in the tree as a node of that instance, though
+    nobody included it.
+
+    # Type
+
+    ```
+    derive :: Context -> Derived -> { fact :: Derived, path :: [Step], value :: Any, readers :: [Reader], order :: [Edge], check :: Bool }
+    ```
+  */
+  derive =
+    context: fact:
+    let
+      path = context.path ++ [
+        {
+          inherit (fact) address kind;
+          label = null;
+        }
+      ];
+
+      where = show-trail path;
+      uses = lib.mapAttrs (field: named "rhizome: ${where}: uses `${field}`") fact.uses;
+      unknown = lib.filter (name: !(uses ? ${name})) (lib.attrNames (lib.functionArgs fact.value));
+    in
+    {
+      inherit fact path;
+
+      value = fact.value (
+        pick fact.value (lib.mapAttrs (_: used: context.pools.${used.scope.id} used) uses)
+      );
+
+      readers = map (used: {
+        fact = used;
+        inherit path where;
+      }) (lib.attrValues uses);
+
+      order = map (from: {
+        inherit from where;
+        to = fact;
+      }) (lib.attrValues uses);
+
+      check =
+        (lib.isFunction fact.value || throw "rhizome: ${where}: `value` is a function from what it uses")
+        && (
+          unknown == [ ]
+          || throw "rhizome: ${where}: `value` asks for `${lib.head unknown}`, which is not in `uses`"
+        )
+        && lib.all (outside context where "uses") (lib.attrValues uses);
+    };
 
   /**
     What readers receive, given the entries stated.
@@ -929,7 +1090,7 @@ let
       ${lib.concatMapStringsSep "\n" (
         edge: "  ${edge.from.name} -> ${edge.to.name}, in ${edge.where}"
       ) looping}
-      A unit that uses a fact makes everything it provides depend on it. If only part of one does, split it.'';
+      A unit that uses a fact makes everything it provides depend on it. If only part of one does, split it. A derived value depends on everything it uses.'';
 
   /**
     The entries one emission makes: one, or one per value for `collection.each`.
@@ -993,7 +1154,7 @@ let
     context: emission:
     let
       where = show-trail context.path;
-      fact = named "rhizome: ${where}: provides" emission.fact;
+      fact = stateable where emission.fact;
     in
     {
       table.${fact.id} = {
@@ -1036,15 +1197,7 @@ let
       unknown = lib.filter (name: !(uses ? ${name})) (lib.attrNames formals);
 
       run =
-        values:
-        lib.flatten (
-          if !lib.isFunction provides then
-            provides
-          else if formals == { } then
-            provides values
-          else
-            provides (lib.intersectAttrs formals values)
-        );
+        values: lib.flatten (if lib.isFunction provides then provides (pick provides values) else provides);
 
       factOf =
         emission: emission.fact or (throw "rhizome: ${where}: `provides` must be a list of emissions");
@@ -1063,7 +1216,7 @@ let
         lib.deepSeq (map (c: c.id) facts) facts
       );
 
-      provided = map (named "rhizome: ${where}: provides") found;
+      provided = map (stateable where) found;
 
       found = lib.seq this.check (
         if unknown != [ ] then
@@ -1144,10 +1297,55 @@ let
         _: tables: slot (lib.head tables).fact (lib.concatMap (table: table.entries) tables)
       ) (map (member: member.table) members);
 
-      entries = fact: (pool.${fact.id} or { entries = [ ]; }).entries;
-      read = fact: (pool.${fact.id} or (slot fact [ ])).value;
+      # A derived value is written by itself, from where it stands.
+      entries =
+        fact:
+        if derived ? ${fact.id} then
+          [ { inherit (derived.${fact.id}) path; } ]
+        else
+          (pool.${fact.id} or { entries = [ ]; }).entries;
 
-      allReaders = lib.concatMap (member: member.readers) members;
+      read =
+        fact:
+        if fact.kind != "derived" then
+          (pool.${fact.id} or (slot fact [ ])).value
+        else if derived ? ${fact.id} then
+          derived.${fact.id}.value
+        else
+          # Nothing inside reads it, so nothing has checked it: whoever
+          # evaluates the tree is collecting it.
+          let
+            found = derive inside fact;
+          in
+          lib.seq found.check found.value;
+
+      # The derived values of this instance that something inside reads,
+      # and the ones those read in turn. Each is computed once.
+      derived =
+        let
+          item = fact: {
+            key = fact.id;
+            inherit fact;
+          };
+
+          wanted = facts: map item (lib.filter (fact: fact.kind == "derived" && here fact.scope) facts);
+        in
+        lib.listToAttrs (
+          map (found: lib.nameValuePair found.key (derive inside found.fact)) (
+            lib.genericClosure {
+              startSet = wanted (map (reader: reader.fact) (lib.concatMap (member: member.readers) members));
+              operator =
+                found:
+                wanted (
+                  map (named "rhizome: ${where}: `${found.fact.name}`: uses") (lib.attrValues found.fact.uses)
+                );
+            }
+          )
+        );
+
+      allReaders =
+        lib.concatMap (member: member.readers) members
+        ++ lib.concatMap (found: found.readers) (lib.attrValues derived);
       readers = lib.filter (reader: here reader.fact.scope) allReaders;
       isRead = lib.listToAttrs (map (reader: lib.nameValuePair reader.fact.id true) readers);
 
@@ -1178,7 +1376,9 @@ let
       table = lib.filterAttrs (_: slot: !here slot.fact.scope) pool;
       readers = lib.filter (reader: !here reader.fact.scope) allReaders;
 
-      order = lib.concatMap (member: member.order) members;
+      order =
+        lib.concatMap (member: member.order) members
+        ++ lib.concatMap (found: found.order) (lib.attrValues derived);
 
       routes =
         lib.concatMap (member: member.routes) members
@@ -1187,6 +1387,7 @@ let
       check =
         this.check
         && lib.all (member: member.check) members
+        && lib.all (found: found.check) (lib.attrValues derived)
         && (
           unread == null
           || throw "rhizome: ${show-trail (lib.head unread.entries).path}: provides `${unread.fact.name}`, which nothing in ${where} uses"
@@ -1229,7 +1430,12 @@ let
       evaluateUnit context node
     else
       throw "rhizome: ${show-trail context.path}: a member must be a unit, a group, an instance, or an emission, got ${
-        if (node.kind or null) != null then "a ${node.kind}" else builtins.typeOf node
+        if (node.kind or null) == "derived" then
+          "`${node.name}`, which is derived. It is read by naming it in `uses`"
+        else if (node.kind or null) != null then
+          "a ${node.kind}"
+        else
+          builtins.typeOf node
       }";
 
   /**

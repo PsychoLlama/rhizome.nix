@@ -22,7 +22,7 @@ unit = define.unit {
 
 ## Unit
 
-- `uses`: the facts and collections it reads, each under a local name.
+- `uses`: the facts, collections and derived values it reads, each under a local name.
 - `provides`: its emissions, or a function from what it uses to them. The function's arguments must all be names in `uses`. Lists may nest.
 - `type`: the input it takes. The definition is then a function of it: `define.unit (input: { type.path = types.str; … })`.
 - `label`: a string telling uses of it apart in errors and graphs.

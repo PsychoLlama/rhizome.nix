@@ -30,7 +30,8 @@ display = { address, label }: lib.last address.path;
 
 ## Reading the picture
 
-- Facts are drawn dashed and grey; collections solid.
+- Facts and derived values are drawn dashed and grey; collections solid.
+- A derived value is a node in the instance it was computed in, with an edge in for each thing it uses.
 - An instance is a box even with nothing inside it. One that states a value itself appears as a node inside its own box.
 - Routes between the same two nodes share one edge.
 
@@ -44,8 +45,8 @@ packages.routes = pkgs.callPackage rhizome.render.json {
 
 - Four tables. Each states a thing once, and an `id` is the row's index in its table.
 - `roots`: `{ id, name, directory }`. Where definitions were loaded from.
-- `definitions`: `{ id, root, kind, path, name }`. `kind` is `fact`, `collection`, `unit` or `instance`. `root` is null for what belongs to no root.
-- `nodes`: `{ id, parent, definition, label }`. Uses of units and instances. The tree is the one node with no parent, and a parent comes before what is inside it.
+- `definitions`: `{ id, root, kind, path, name }`. `kind` is `fact`, `collection`, `derived`, `unit` or `instance`. `root` is null for what belongs to no root.
+- `nodes`: `{ id, parent, definition, label }`. Uses of units and instances, and derived values. The tree is the one node with no parent, and a parent comes before what is inside it.
 - `routes`: `{ fact, from, to }`. A definition and two nodes, one row per value.
 - Nothing in it is rendered. A name is its parts, never text joined from them.
 - `$schema` names a JSON Schema in the store that describes every field. The file keeps it alive, so an editor that opens `result` can read it.
@@ -62,5 +63,5 @@ $routes.routes | get fact | uniq --count | join $routes.definitions value id
 
 - Expose the picture as a package. `nix build .#graph` leaves it at `result`.
 - A route is `{ fact, from, to }`. `fact` is `{ address, kind }`, and `from` and `to` are lists of `{ address, kind, label }` steps.
-- `kind` is what the definition is: `fact` or `collection` for what flows, `unit` or `instance` for a step.
+- `kind` is what the definition is: `fact`, `collection` or `derived` for what flows, `unit`, `instance` or `derived` for a step.
 - Other renderings are ordinary Nix.

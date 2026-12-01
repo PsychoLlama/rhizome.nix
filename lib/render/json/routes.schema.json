@@ -63,8 +63,8 @@
           "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
         },
         "kind": {
-          "description": "A fact holds one value and a collection any number. A unit reads and states them, and an instance holds units and other instances.",
-          "enum": ["fact", "collection", "unit", "instance"]
+          "description": "A fact holds one value and a collection any number. A derived value is computed from them. A unit reads and states them, and an instance holds units and other instances.",
+          "enum": ["fact", "collection", "derived", "unit", "instance"]
         },
         "path": {
           "description": "The file it is in, under the root's directory, one name per step.",

@@ -44,3 +44,10 @@ Shapes that recur when a configuration is built from units.
 - The tree is evaluated before any package set exists, so a fact cannot carry a package directly.
 - A value that needs one is written where a package set is in scope: inside a module, or as a function of the package set that the reader calls.
 - Or the set is a fact. `roots.nixpkgs` builds one per instance and units inside read it. See [roots](../reference/roots.md).
+- A helper that needs the set is a derived value scoped to `nixpkgs.scope`. Units read the helper and never pass the set along. See [derived](../concepts/derived.md).
+
+## Derived values
+
+- What several units would each compute from the same facts is computed once, as a derived value they all read.
+- A product worked out from several collections is an unscoped one, collected like any other.
+- A fact that exists only so one unit can state what it computed is a derived value instead.

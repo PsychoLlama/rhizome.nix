@@ -13,7 +13,7 @@
 
   A trail names a node in an evaluated tree: one step per instance on the way
   down, then the node. A step is `{ address, kind, label }`. `kind` is what
-  the definition is, `unit` or `instance`, and `label` tells instances of
+  the definition is, `unit`, `instance` or `derived`, and `label` tells instances of
   one definition apart, or is null.
 */
 { lib }:

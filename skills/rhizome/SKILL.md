@@ -1,6 +1,6 @@
 ---
 name: rhizome
-description: Documentation for rhizome.nix, a Nix library that composes configuration from units connected by typed facts and collections. Load when reading or writing code that uses `define.unit`, `define.fact`, `define.collection`, `define.group`, `define.scope`, `scope.instance`, `rhizome.load`, `rhizome.eval` or `rhizome.roots`, when deciding how to structure or configure a unit, or when an error starts with `rhizome:`.
+description: Documentation for rhizome.nix, a Nix library that composes configuration from units connected by typed facts and collections. Load when reading or writing code that uses `define.unit`, `define.fact`, `define.collection`, `define.derived`, `define.group`, `define.scope`, `scope.instance`, `rhizome.load`, `rhizome.eval` or `rhizome.roots`, when deciding how to structure or configure a unit, or when an error starts with `rhizome:`.
 ---
 
 # Rhizome
@@ -16,6 +16,7 @@ What the model is made of. Each page gives the fields, the rules, and a short ex
 - [File](./concepts/file.md): what a unit file receives and returns, how definitions get their names, `self`, `lib` and `vars`.
 - [Scope and instance](./concepts/scope.md): `define.scope` and `scope.instance`. How a tree gets its shape, and how one scope can have several kinds of instance.
 - [Fact and collection](./concepts/fact.md): `define.fact` for one value, `define.collection` for many. Stating, reading, scoping, and the unread rule.
+- [Derived](./concepts/derived.md): `define.derived`. A value computed from facts, read like one and never stated. Shared helpers that need the package set.
 - [Unit and group](./concepts/unit.md): `define.unit` and `define.group`. `uses`, `provides`, `includes`, typed input, when two inclusions are one, and how loops arise.
 
 ## Reference
