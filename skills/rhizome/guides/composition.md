@@ -11,9 +11,10 @@ Shapes that recur when a configuration is built from components.
 ## Feeding a module system
 
 - Give the module system a collection typed `t.module`, scoped to whatever owns one evaluation.
-- Have it hand out modules that say who wrote them: `combine = map ({ file, value }: { _file = file; imports = [ value ]; })`. The module system's errors then name the component's file.
+- Have it hand out modules that say who wrote them: `combine = map ({ file, value }: lib.setDefaultModuleLocation file value)`. The module system's errors then name the component's file.
 - One component reads the collection and hands the modules over.
-- Components then state ordinary modules: `(nixos.module { services.openssh.enable = true; })`.
+- Components then state ordinary modules: `(host.nixos.module { services.openssh.enable = true; })`.
+- For NixOS that collection ships as `roots.host.nixos.module`. See [roots](../reference/roots.md).
 - A component may add to several such collections. A concern that spans two module systems is still one component.
 
 ## Many products

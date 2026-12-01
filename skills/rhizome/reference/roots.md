@@ -3,12 +3,12 @@
 Roots that ship with rhizome, for what most configurations share. They are the flake's `roots` output, built against its nixpkgs `lib`.
 
 ```nix
-inherit (inputs.rhizome.roots) flake nixpkgs;
+inherit (inputs.rhizome.roots) flake host nixpkgs;
 ```
 
 - Use them like any other root: include their components, state their facts, scope your own definitions to their scopes.
 - Pass them to `load` so modules can reach them: `rhizome.lib.load { name = "example"; } ./roots/example { inherit lib flake nixpkgs; }`.
-- In errors and graphs they are `rhizome/nixpkgs` and `rhizome/flake`, so a root of your own may be called `flake`.
+- In errors and graphs they are `rhizome/nixpkgs`, `rhizome/flake` and `rhizome/host`, so a root of your own may be called `flake`.
 
 ## nixpkgs
 
@@ -23,6 +23,41 @@ One package set, and what shapes it.
 - `nixpkgs.options`: a derived value, `{ system, overlays, config }`: what the set is imported with, apart from its source. Build a second set to match with `import other options`, such as another channel.
 - `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `system`.
 - A component that adds an overlay or allows a package cannot also read `pkgs` or `options`: the set would depend on itself.
+
+## host
+
+A machine, as a place to write for. It says nothing about what a machine is given: that is yours to define.
+
+```nix
+instance = host.scope.instance (input: {
+  label = input.name;
+  type.name = host.name.type;
+
+  includes = [
+    (host.name input.name)
+    self.build
+  ];
+});
+
+build = define.component {
+  uses = {
+    name = host.name;
+    modules = host.nixos.module;
+  };
+
+  provides = { name, modules }: [
+    (flake.nixos-configuration { ${name} = lib.nixosSystem { inherit modules; }; })
+  ];
+};
+```
+
+- `host.scope`: one machine. There is no `host.instance`: define your own, taking and stating what your machines need.
+- Scope your own facts and collections to `host.scope`, such as an address or the machine's keys.
+- `host.name`: a fact, what the machine is called. Stated only where something reads it.
+- `host.nixos.module`: a collection of NixOS modules for the machine: `(host.nixos.module { services.openssh.enable = true; })`.
+- Read it as a list of modules, each naming the file of the component that stated it, so the module system's errors do too.
+- Something on the machine must read it. A module stated on a machine that builds no NixOS is an error.
+- A component written against `host.scope` works in any composition that has machines, whatever else they are given.
 
 ## flake
 
