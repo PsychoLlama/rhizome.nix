@@ -12,6 +12,7 @@
 
 let
   t = types;
+  nixpkgs = self;
 in
 
 {
@@ -24,7 +25,7 @@ in
     The package set. A component that shapes it cannot also read it.
   */
   pkgs = define.fact {
-    scope = self.scope;
+    scope = nixpkgs.scope;
     type = t.attrs;
   };
 
@@ -32,7 +33,7 @@ in
     `<nixpkgs>`: a path, or a flake input.
   */
   source = define.fact {
-    scope = self.scope;
+    scope = nixpkgs.scope;
     type = t.either t.path t.attrs;
   };
 
@@ -40,7 +41,7 @@ in
     The platform the set is built for: `x86_64-linux`.
   */
   system = define.fact {
-    scope = self.scope;
+    scope = nixpkgs.scope;
     type = t.str;
   };
 
@@ -48,25 +49,25 @@ in
     Applied in the order stated.
   */
   overlays = define.collection {
-    scope = self.scope;
+    scope = nixpkgs.scope;
     type = t.function;
   };
 
   /**
     One package set, built for everything inside.
   */
-  instance = self.scope.instance (input: {
+  instance = nixpkgs.scope.instance (input: {
     label = input.system;
 
     type = {
-      source = self.source.type;
-      system = self.system.type;
+      source = nixpkgs.source.type;
+      system = nixpkgs.system.type;
     };
 
     includes = [
-      (self.source input.source)
-      (self.system input.system)
-      self.unit
+      (nixpkgs.source input.source)
+      (nixpkgs.system input.system)
+      nixpkgs.unit
     ];
   });
 
@@ -76,11 +77,11 @@ in
     as another channel: `import other options`.
   */
   options = define.derived {
-    scope = self.scope;
+    scope = nixpkgs.scope;
 
     uses = {
-      system = self.system;
-      overlays = self.overlays;
+      system = nixpkgs.system;
+      overlays = nixpkgs.overlays;
       inherit (root.config) allow-unfree-packages;
     };
 
@@ -102,10 +103,10 @@ in
   */
   unit = define.component {
     uses = {
-      source = self.source;
-      options = self.options;
+      source = nixpkgs.source;
+      options = nixpkgs.options;
     };
 
-    provides = { source, options }: [ (self.pkgs (import source options)) ];
+    provides = { source, options }: [ (nixpkgs.pkgs (import source options)) ];
   };
 }

@@ -36,3 +36,4 @@
 - Give a docstring a `# Type` block when the value is a function.
 - Errors start with `rhizome:` and name the path of the component at fault.
 - A shown address is `<root name>:<path>.<attribute>`. The name is for readers. Identity is the directory.
+- In a module, alias `self` to the name other modules see it by. Example: `let dns = self`.

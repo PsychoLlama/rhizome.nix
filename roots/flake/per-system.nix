@@ -12,6 +12,7 @@
 
 let
   t = types;
+  per-system = self;
 
   /**
     A collection of derivations stated by name, bound for
@@ -59,7 +60,7 @@ in
       (nixpkgs.source input.source)
       (nixpkgs.system input.system)
       nixpkgs.unit
-      self.unit
+      per-system.unit
     ];
   });
 
@@ -69,8 +70,8 @@ in
   unit = define.component {
     uses = {
       system = nixpkgs.system;
-      packages = self.package;
-      shells = self.dev-shell;
+      packages = per-system.package;
+      shells = per-system.dev-shell;
     };
 
     provides =

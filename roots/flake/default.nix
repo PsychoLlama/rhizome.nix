@@ -12,6 +12,7 @@
 
 let
   t = types;
+  flake = self;
 
   /**
     Merge attrsets stated in different files. Where several hold the same
@@ -64,7 +65,7 @@ let
     named :: [String] -> AttrSet -> Collection
     ```
   */
-  named = path: definition: define.collection (definition // { combine = self.lib.combine path; });
+  named = path: definition: define.collection (definition // { combine = flake.lib.combine path; });
 in
 
 {
@@ -128,10 +129,10 @@ in
   */
   unit = define.component {
     uses = {
-      nixos-configurations = self.nixos-configuration;
-      overlays = self.overlay;
-      roots = self.root;
-      templates = self.template;
+      nixos-configurations = flake.nixos-configuration;
+      overlays = flake.overlay;
+      roots = flake.root;
+      templates = flake.template;
     };
 
     provides =
@@ -142,7 +143,7 @@ in
         templates,
       }:
       [
-        (self.output {
+        (flake.output {
           nixosConfigurations = nixos-configurations;
           rhizome = { inherit roots; };
           inherit overlays templates;
