@@ -24,7 +24,7 @@ let
   ];
 
   host = root ++ [ (step "instance" "nas" (lab "instance" [ "host" ])) ];
-  dns = host ++ [ (step "unit" null (lab "unit" [ "dns" ])) ];
+  dns = host ++ [ (step "component" null (lab "unit" [ "dns" ])) ];
 
   route = kind: address: from: to: {
     fact = { inherit address kind; };
@@ -65,7 +65,7 @@ in
         {
           id = 1;
           root = 0;
-          kind = "unit";
+          kind = "component";
           path = [ "dns" ];
           name = "unit";
         }
@@ -193,7 +193,7 @@ in
           namespace:
           root
           ++ [
-            (step "unit" null {
+            (step "component" null {
               inherit namespace;
               root = "lab";
               path = [ "dns" ];
@@ -208,7 +208,7 @@ in
       in
       {
         roots = map (root: root.directory) both.roots;
-        units = lib.length (lib.filter (definition: definition.kind == "unit") both.definitions);
+        components = lib.length (lib.filter (definition: definition.kind == "component") both.definitions);
       };
 
     expected = {
@@ -216,7 +216,7 @@ in
         "/lab"
         "/office"
       ];
-      units = 2;
+      components = 2;
     };
   };
 

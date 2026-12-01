@@ -1,5 +1,5 @@
 /**
-  A flake's outputs, stated by units. Whoever calls `eval` collects
+  A flake's outputs, stated by components. Whoever calls `eval` collects
   `output` and returns it from `outputs`.
 */
 {
@@ -126,7 +126,7 @@ in
   /**
     Offers what no system owns.
   */
-  unit = define.unit {
+  unit = define.component {
     uses = {
       nixos-configurations = self.nixos-configuration;
       overlays = self.overlay;

@@ -10,8 +10,9 @@ let
     label = null;
   };
 
-  # Instances on the way down, then a unit.
-  unit = names: map (step "instance") (lib.init names) ++ [ (step "unit" (lib.last names)) ];
+  # Instances on the way down, then a component.
+  component =
+    names: map (step "instance") (lib.init names) ++ [ (step "component" (lib.last names)) ];
 
   route = fact: from: to: {
     fact = {
@@ -21,13 +22,13 @@ let
     inherit from to;
   };
 
-  sender = unit [
+  sender = component [
     "root"
     "team"
     "sender"
   ];
 
-  receiver = unit [
+  receiver = component [
     "root"
     "team"
     "receiver"
@@ -107,7 +108,7 @@ in
               path = [ "services" ];
               name = "unit";
             };
-            kind = "unit";
+            kind = "component";
             label = null;
           }
         ];

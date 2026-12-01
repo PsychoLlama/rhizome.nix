@@ -1,6 +1,6 @@
 /**
   The routes as a Graphviz document. Instances are boxes, nodes are
-  units, and an edge is labelled with the facts that flow along it.
+  components, and an edge is labelled with the facts that flow along it.
   Single values, such as a host's name, are dashed. An instance that
   writes a value itself appears as a node inside its own box. A derived
   value is a node too, in the instance it was computed in.
@@ -82,7 +82,7 @@ let
     // attrs;
   };
 
-  # What is drawn inside an instance, or at the top: a node for each unit
+  # What is drawn inside an instance, or at the top: a node for each component
   # and a cluster for each instance.
   inside =
     parent:

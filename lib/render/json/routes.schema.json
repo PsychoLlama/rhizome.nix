@@ -16,12 +16,12 @@
       "items": { "$ref": "#/$defs/root" }
     },
     "definitions": {
-      "description": "Every unit, instance, fact and collection that appears in a route.",
+      "description": "Every component, instance, fact and collection that appears in a route.",
       "type": "array",
       "items": { "$ref": "#/$defs/definition" }
     },
     "nodes": {
-      "description": "The tree, as far as the routes touch it: uses of units and instances, and the instances above them. A parent comes before what is inside it.",
+      "description": "The tree, as far as the routes touch it: uses of components and instances, and the instances above them. A parent comes before what is inside it.",
       "type": "array",
       "items": { "$ref": "#/$defs/node" }
     },
@@ -63,8 +63,8 @@
           "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
         },
         "kind": {
-          "description": "A fact holds one value and a collection any number. A derived value is computed from them. A unit reads and states them, and an instance holds units and other instances.",
-          "enum": ["fact", "collection", "derived", "unit", "instance"]
+          "description": "A fact holds one value and a collection any number. A derived value is computed from them. A component reads and states them, and an instance holds components and other instances.",
+          "enum": ["fact", "collection", "derived", "component", "instance"]
         },
         "path": {
           "description": "The file it is in, under the root's directory, one name per step.",
@@ -88,7 +88,7 @@
           "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
         },
         "definition": {
-          "description": "The unit or instance it is a use of, in `definitions`.",
+          "description": "The component or instance it is a use of, in `definitions`.",
           "$ref": "#/$defs/id"
         },
         "label": {

@@ -6,5 +6,5 @@
       name = "test";
       root = /test;
       path = /test/elsewhere.nix;
-    } (define: _: { unit = define.unit { }; })).unit;
+    } (define: _: { unit = define.component { }; })).unit;
 }

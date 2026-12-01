@@ -25,11 +25,11 @@ let
       };
       from = [
         (step "instance" "root")
-        (step "unit" "sender")
+        (step "component" "sender")
       ];
       to = [
         (step "instance" "root")
-        (step "unit" "receiver")
+        (step "component" "receiver")
       ];
     }
   ];

@@ -15,8 +15,9 @@ let
     label = null;
   };
 
-  # Instances on the way down, then a unit.
-  unit = names: map (step "instance") (lib.init names) ++ [ (step "unit" (lib.last names)) ];
+  # Instances on the way down, then a component.
+  component =
+    names: map (step "instance") (lib.init names) ++ [ (step "component" (lib.last names)) ];
 
   # Routes hold data, not strings: an address and a kind for the fact, and
   # a trail for each end.
@@ -31,13 +32,13 @@ let
   root = [ (step "instance" "root") ];
   team = root ++ [ (step "instance" "team") ];
 
-  sender = unit [
+  sender = component [
     "root"
     "team"
     "sender"
   ];
 
-  receiver = unit [
+  receiver = component [
     "root"
     "team"
     "receiver"
@@ -116,7 +117,7 @@ in
                 path = [ "services" ];
                 name = "unit";
               };
-              kind = "unit";
+              kind = "component";
               label = null;
             }
           ];
@@ -134,7 +135,7 @@ in
     ];
   };
 
-  # An instance with nothing inside it is still a box, not a unit.
+  # An instance with nothing inside it is still a box, not a component.
   testDocumentDrawsAnEmptyInstanceAsABox = {
     expr = lines "team" (document {
       routes = [ (route "collection" "report" team root) ];

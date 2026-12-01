@@ -5,5 +5,5 @@ rec {
     type = types.str;
   };
 
-  unit = define.unit { provides = [ (letter "dear") ]; };
+  unit = define.component { provides = [ (letter "dear") ]; };
 }

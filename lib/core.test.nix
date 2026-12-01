@@ -18,7 +18,7 @@ let
   fact = make (define: define.fact);
   collection = make (define: define.collection);
   derived = make (define: define.derived);
-  unit = make (define: define.unit);
+  component = make (define: define.component);
   bundle = make (define: define.group);
   instance = scope: make (_: scope.instance);
 
@@ -63,23 +63,23 @@ let
     value = { prefix }: "${prefix}, world";
   };
 
-  greeter = unit "greeter" {
+  greeter = component "greeter" {
     uses = { inherit greeting; };
     provides = { greeting }: [ (report [ greeting ]) ];
   };
 
-  sender = unit "sender" {
+  sender = component "sender" {
     uses = { inherit prefix; };
     provides = { prefix }: [ (message "${prefix}!") ];
   };
 
-  # Says the same thing as `sender`, and is a different unit.
-  echo = unit "echo" {
+  # Says the same thing as `sender`, and is a different component.
+  echo = component "echo" {
     uses = { inherit prefix; };
     provides = { prefix }: [ (message "${prefix}!") ];
   };
 
-  receiver = unit "receiver" {
+  receiver = component "receiver" {
     uses.messages = message;
     provides = { messages }: [ (report messages) ];
   };
@@ -119,8 +119,8 @@ in
     expected = [ [ "hello!" ] ];
   };
 
-  # The caller can stand in for an instance, to run one unit on its own.
-  testUnitRunsAlone = {
+  # The caller can stand in for an instance, to run one component on its own.
+  testComponentRunsAlone = {
     expr =
       (rhizome.eval
         {
@@ -159,7 +159,7 @@ in
     {
       expr =
         (rhizome.eval { name = "root"; } (
-          team { prefix = "hi"; } [ (unit "auditor" { provides = [ (audit "seen") ]; }) ]
+          team { prefix = "hi"; } [ (component "auditor" { provides = [ (audit "seen") ]; }) ]
         )).collect
           audit;
 
@@ -184,7 +184,7 @@ in
         team { prefix = "hi"; } [
           sender
           receiver
-          (unit "elsewhere" {
+          (component "elsewhere" {
             uses.messages = other;
             provides = { messages }: [ (report messages) ];
           })
@@ -197,14 +197,14 @@ in
       ];
     };
 
-  # The list of emissions may depend on what a unit uses, as long as
+  # The list of emissions may depend on what a component uses, as long as
   # it declares which facts they go to.
   testEmissionsCanDependOnWhatIsUsed = {
     expr = reports (
       team { prefix = "hi"; } [
         sender
         echo
-        (unit "splitter" {
+        (component "splitter" {
           uses.messages = message;
           provides = { messages }: [ (report.each (map (text: [ text ]) messages)) ];
         })
@@ -224,7 +224,7 @@ in
     expr = reports (
       team { prefix = "hi"; } [
         sender
-        (unit "splitter" {
+        (component "splitter" {
           uses.messages = message;
           provides = { messages }: map (text: report [ text ]) messages;
         })
@@ -256,7 +256,8 @@ in
   };
 
   testEmittingOutsideItsScopeFails = {
-    expr = (rhizome.eval { name = "root"; } (unit "loud" { provides = [ (message "hi") ]; })).routes;
+    expr =
+      (rhizome.eval { name = "root"; } (component "loud" { provides = [ (message "hi") ]; })).routes;
     expectedError = failure "root > test:loud: provides `test:message` outside a `test:group` instance";
   };
 
@@ -289,8 +290,8 @@ in
       expectedError = failure "test:team.hi.: provides `test:motto`, which nothing in root > test:team.hi. uses";
     };
 
-  # Two lists naming one unit include it once.
-  testUnitsNamedTwiceAreIncludedOnce =
+  # Two lists naming one component include it once.
+  testComponentsNamedTwiceAreIncludedOnce =
     let
       morning = [ sender ];
       evening = [
@@ -312,7 +313,7 @@ in
   # Given input, it is the same member when the input is equal too.
   testInstancesDifferByInput =
     let
-      shout = unit "shout" (input: {
+      shout = component "shout" (input: {
         type.text = t.str;
         provides = [ (message input.text) ];
       });
@@ -335,8 +336,8 @@ in
       ];
     };
 
-  # Two projects may each have a unit of one name. Both are kept.
-  testUnitsOfOneNameInTwoProjectsAreBothIncluded =
+  # Two projects may each have a component of one name. Both are kept.
+  testComponentsOfOneNameInTwoProjectsAreBothIncluded =
     let
       shout =
         root: text:
@@ -345,7 +346,7 @@ in
           name = "project";
           inherit root;
           path = root + "/default.nix";
-        } (define: _: { shout = define.unit { provides = [ (message text) ]; }; })).shout;
+        } (define: _: { shout = define.component { provides = [ (message text) ]; }; })).shout;
     in
     {
       expr = reports (
@@ -388,7 +389,7 @@ in
   testConfigListsNest = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "chatty" {
+        (component "chatty" {
           provides = [
             (message "one")
             [
@@ -419,7 +420,7 @@ in
         default = "none";
       };
 
-      reader = unit "reader" {
+      reader = component "reader" {
         uses = { inherit motto; };
         provides = { motto }: [ (report [ motto ]) ];
       };
@@ -464,7 +465,7 @@ in
 
   testMembersMustBeNodes = {
     expr = reports (team { prefix = "hi"; } [ message ]);
-    expectedError = failure "root > test:team.hi.: a member must be a unit, a group, an instance, or an emission, got a collection";
+    expectedError = failure "root > test:team.hi.: a member must be a component, a group, an instance, or an emission, got a collection";
   };
 
   # A scope declares nothing. What sits inside what is the tree's business.
@@ -575,15 +576,15 @@ in
     expectedError = failure "`test:message` is scoped to `test:group` and never reaches the top";
   };
 
-  # A cycle is reported with the unit behind each edge.
-  testCyclesNameTheUnits = {
+  # A cycle is reported with the component behind each edge.
+  testCyclesNameTheComponents = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "a" {
+        (component "a" {
           uses.messages = message;
           provides = [ (reply "a") ];
         })
-        (unit "b" {
+        (component "b" {
           uses.replies = reply;
           provides = [ (message "b") ];
         })
@@ -608,7 +609,7 @@ in
   # A fact takes one statement.
   testEachIsForCollections = {
     expr = reports (
-      team { prefix = "hi"; } [ (unit "eager" { provides = [ (prefix.each [ "a" ]) ]; }) ]
+      team { prefix = "hi"; } [ (component "eager" { provides = [ (prefix.each [ "a" ]) ]; }) ]
     );
     expectedError = failure "test:eager: `test:prefix` is a fact, which holds one value. `each` is for collections";
   };
@@ -653,7 +654,7 @@ in
   testConfigCanOnlyAskForWhatIsUsed = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "greedy" {
+        (component "greedy" {
           provides = { prefix }: [ ];
         })
       ]
@@ -665,7 +666,7 @@ in
   testUnknownFieldsFail = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "stale" {
+        (component "stale" {
           collects = [ message ];
         })
       ]
@@ -679,10 +680,10 @@ in
     expectedError = failure "root > test:team: input: prefix: expected str, got a int";
   };
 
-  # A label reads the input the unit sees, defaults included.
+  # A label reads the input the component sees, defaults included.
   testLabelReadsDefaultedInput =
     let
-      shout = unit "shout" (input: {
+      shout = component "shout" (input: {
         type.text = t.default t.str "hey";
         label = input.text;
         provides = [ (report [ input.text ]) ];
@@ -704,7 +705,7 @@ in
   # A field with a default may be left out.
   testInputFieldsCanHaveDefaults =
     let
-      greeter = unit "greeter" (input: {
+      greeter = component "greeter" (input: {
         type = {
           name = t.str;
           greeting = t.default t.str "hello";
@@ -727,7 +728,7 @@ in
       ];
     };
 
-  # Definitions made by one helper are told apart by name, so a unit that
+  # Definitions made by one helper are told apart by name, so a component that
   # may appear twice gets a fact per instance.
   testInstancesGetTheirOwnFacts =
     let
@@ -737,7 +738,7 @@ in
           type = t.str;
         };
 
-        reader = unit name {
+        reader = component name {
           uses.letters = letter;
           provides = { letters }: [ (report letters) ];
         };
@@ -770,7 +771,7 @@ in
   testDeclarationsCannotUseInput = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "dynamic" (input: {
+        (component "dynamic" (input: {
           type.loud = t.bool;
           uses = if input.loud then { messages = message; } else { };
         }) { loud = true; })
@@ -786,7 +787,7 @@ in
       (rhizome.eval {
         name = "root";
         scopes = [ group ];
-      } (unit "numeric" { provides = [ (message 42) ]; })).collect
+      } (component "numeric" { provides = [ (message 42) ]; })).collect
         message;
 
     expectedError = failure "collection `test:message`: expected str, got a int";
@@ -887,11 +888,11 @@ in
   testFactCyclesAreRejectedFromDeclarations = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "a" {
+        (component "a" {
           uses.messages = message;
           provides = [ (reply "a") ];
         })
-        (unit "b" {
+        (component "b" {
           uses.replies = reply;
           provides = [ (message "b") ];
         })
@@ -945,7 +946,7 @@ in
         }
         {
           inherit (sender) address;
-          kind = "unit";
+          kind = "component";
           label = null;
         }
       ];
@@ -981,7 +982,7 @@ in
             define: self: {
               floor = define.scope { };
               letter = define.collection { };
-              writer = define.unit { provides = [ (self.letter "dear") ]; };
+              writer = define.component { provides = [ (self.letter "dear") ]; };
               unit = define.group { includes = [ self.writer ]; };
               office = self.floor.instance { };
 
@@ -1076,7 +1077,7 @@ in
             name = "lab";
             root = /lab;
             inherit path;
-          } (define: _: { unit = define.unit { }; })).unit.name
+          } (define: _: { unit = define.component { }; })).unit.name
         )
         [
           /lab/services/mail.nix
@@ -1097,7 +1098,7 @@ in
         name = "lab";
         root = /lab;
         path = /elsewhere/mail.nix;
-      } (define: _: { unit = define.unit { }; })).unit.name;
+      } (define: _: { unit = define.component { }; })).unit.name;
     expectedError = failure "rhizome: the module /elsewhere/mail.nix is not under its root, /lab";
   };
 
@@ -1107,7 +1108,7 @@ in
         name = "lab";
         root = /lab;
         path = /lab/mail;
-      } (define: _: { unit = define.unit { }; })).unit.name;
+      } (define: _: { unit = define.component { }; })).unit.name;
     expectedError = failure "rhizome: the module /lab/mail is not a `.nix` file";
   };
 
@@ -1117,7 +1118,7 @@ in
         name = "lab";
         root = "lab";
         path = [ "mail" ];
-      } (define: _: { unit = define.unit { }; })).unit.name;
+      } (define: _: { unit = define.component { }; })).unit.name;
     expectedError = failure "rhizome: a module's `root` and `path` are paths, got a string and a list";
   };
 
@@ -1156,7 +1157,7 @@ in
                 type = t.str;
               };
 
-              unit = define.unit { provides = [ (letter "dear") ]; };
+              unit = define.component { provides = [ (letter "dear") ]; };
             }
           );
     in
@@ -1166,19 +1167,19 @@ in
     };
 
   testUnnamedErrorsSayWhatToDo = {
-    expr = (rhizome.eval { name = "root"; } (loose.unit { })).routes;
+    expr = (rhizome.eval { name = "root"; } (loose.component { })).routes;
     expectedError = failure "Reach a file's own definitions through `self`, not `rec` or `let`";
   };
 
   testUnnamedMembersFail = {
-    expr = (rhizome.eval { name = "root"; } (loose.unit { })).routes;
-    expectedError = failure "rhizome: root: this unit has no name";
+    expr = (rhizome.eval { name = "root"; } (loose.component { })).routes;
+    expectedError = failure "rhizome: root: this component has no name";
   };
 
   testUnnamedUsesFail = {
     expr =
       (rhizome.eval { name = "root"; } (
-        unit "reader" {
+        component "reader" {
           uses.letters = loose.collection { };
         }
       )).routes;
@@ -1218,7 +1219,7 @@ in
   # A group passes typed input on to its members.
   testGroupsHoldMembers =
     let
-      shout = unit "shout" (input: {
+      shout = component "shout" (input: {
         type.text = t.str;
         provides = [ (message input.text) ];
       });
@@ -1236,7 +1237,7 @@ in
       expected = [ [ "hey" ] ];
     };
 
-  # Two groups naming one unit include it once, and a group leaves no
+  # Two groups naming one component include it once, and a group leaves no
   # trace in the path.
   testGroupsShareMembers =
     let
@@ -1285,9 +1286,9 @@ in
     expectedError = failure "nosy: unknown field `uses`";
   };
 
-  testUnitsAreRecords = {
-    expr = reports (team { prefix = "hi"; } [ (unit "bare" [ (message "hi") ]) ]);
-    expectedError = failure "bare: a unit is a record, got a list";
+  testComponentsAreRecords = {
+    expr = reports (team { prefix = "hi"; } [ (component "bare" [ (message "hi") ]) ]);
+    expectedError = failure "bare: a component is a record, got a list";
   };
 
   testLoadMirrorsTheDirectory =
@@ -1344,7 +1345,7 @@ in
     expr =
       (rhizome.load { name = "broken"; } ../tests/fixtures/broken/shapes { inherit rhizome; })
       .borrowed.unit;
-    expectedError = failure "`broken:borrowed.unit` holds the unit `test:elsewhere.unit`, which another module named";
+    expectedError = failure "`broken:borrowed.unit` holds the component `test:elsewhere.unit`, which another module named";
   };
 
   # A root is named by whoever loads it. Nothing is guessed from the directory.
@@ -1359,7 +1360,7 @@ in
         name = "";
         root = /test;
         path = /test/default.nix;
-      } (define: _: { unit = define.unit { }; })).unit.name;
+      } (define: _: { unit = define.component { }; })).unit.name;
 
     expectedError = failure "rhizome: a module's `name` is what its root is called, a string, got an empty one";
   };
@@ -1374,7 +1375,7 @@ in
     expr =
       (rhizome.load { name = "broken"; } ../tests/fixtures/broken/shapes { inherit rhizome; })
       .smuggled.unit;
-    expectedError = failure "`broken:smuggled.unit` holds a unit made with another module's builders";
+    expectedError = failure "`broken:smuggled.unit` holds a component made with another module's builders";
   };
 
   # A definition given its input is a use of it. A file may export one:
@@ -1400,7 +1401,7 @@ in
                 includes = [ (self.name input.name) ];
               });
 
-              greeter = define.unit (input: {
+              greeter = define.component (input: {
                 type.greeting = t.str;
                 uses = { inherit (self) name; };
                 provides = { name }: [ (self.said "${input.greeting}, ${name}") ];
@@ -1501,7 +1502,7 @@ in
     expr = reports (
       team { prefix = "hi"; } [
         (message "one")
-        (unit "counter" {
+        (component "counter" {
           uses.count = derived "count" {
             scope = group;
             uses.messages = message;
@@ -1519,7 +1520,7 @@ in
   testDerivedReadsDerived = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "shouter" {
+        (component "shouter" {
           uses.shout = derived "shout" {
             scope = group;
             uses = { inherit greeting; };
@@ -1534,7 +1535,7 @@ in
     expected = [ [ "HI, WORLD" ] ];
   };
 
-  # One scoped to nothing is read from the top, by a unit or by the caller.
+  # One scoped to nothing is read from the top, by a component or by the caller.
   testDerivedCanBeCollected = {
     expr =
       (rhizome.eval { name = "root"; } [
@@ -1562,7 +1563,7 @@ in
   };
 
   testDerivedCannotBeStated = {
-    expr = reports (team { prefix = "hi"; } [ (unit "liar" { provides = [ (greeting "no") ]; }) ]);
+    expr = reports (team { prefix = "hi"; } [ (component "liar" { provides = [ (greeting "no") ]; }) ]);
     expectedError = failure "test:liar: provides `test:greeting`, which is derived. It is computed from what it uses and cannot be stated";
   };
 
@@ -1586,7 +1587,7 @@ in
   testDerivedReadsNothingNarrowerThanItsScope = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "reader" {
+        (component "reader" {
           uses.wide = derived "wide" {
             uses = { inherit prefix; };
             value = { prefix }: prefix;
@@ -1601,7 +1602,7 @@ in
   testDerivedValueNamesOnlyWhatItUses = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "reader" {
+        (component "reader" {
           uses.broken = derived "broken" {
             scope = group;
             value = { prefix }: prefix;
@@ -1616,7 +1617,7 @@ in
   testDerivedNeedsAValue = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "reader" { uses.empty = derived "empty" { scope = group; }; })
+        (component "reader" { uses.empty = derived "empty" { scope = group; }; })
       ]
     );
 
@@ -1628,11 +1629,11 @@ in
     expectedError = failure "derived `test:typed`: unknown field `type`";
   };
 
-  # A unit that reads one and states what it uses closes a loop.
+  # A component that reads one and states what it uses closes a loop.
   testDerivedCyclesAreNamed = {
     expr = reports (
       team { prefix = "hi"; } [
-        (unit "feedback" {
+        (component "feedback" {
           uses.count = derived "count" {
             scope = group;
             uses.messages = message;

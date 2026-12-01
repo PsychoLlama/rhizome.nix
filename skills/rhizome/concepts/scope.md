@@ -32,6 +32,6 @@ A scope is a kind of place in the tree, such as a host or a user. An instance is
 ## Using an instance
 
 - Call it with its input, then its members: `user.instance { name = "ada"; } [ git.unit ]`. One with no input takes `{ }`.
-- A member is a unit, a group, an instance, a bare emission, or a list of members. Lists nest.
+- A member is a component, a group, an instance, a bare emission, or a list of members. Lists nest.
 - A bare emission in a member list is stated by the instance it sits in.
-- Several instances may implement one scope. A real host and a lightweight stand-in for tests are both hosts, and units cannot tell them apart.
+- Several instances may implement one scope. A real host and a lightweight stand-in for tests are both hosts, and components cannot tell them apart.

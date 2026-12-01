@@ -16,7 +16,7 @@ result.collect files.file
 ## Options
 
 - `name`: what the tree is called in errors and graphs. Required. It names this composition, not a root: `fleet`, `test`.
-- `scopes`: scopes to treat as already started, so units written for them can be evaluated with no instance around them. See [testing](../guides/testing.md).
+- `scopes`: scopes to treat as already started, so components written for them can be evaluated with no instance around them. See [testing](../guides/testing.md).
 
 ## Result
 

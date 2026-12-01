@@ -26,6 +26,6 @@ units = rhizome.load { name = "lab"; } ./units { inherit inputs lib; };
 ## Publishing
 
 - Expose each loaded attrset as a flake output under `rhizome.roots`, named after its directory: `rhizome.roots.units = units;`.
-- Another flake can then include any unit from it, or state its facts: `inputs.other.rhizome.roots.units.programs.git.unit`.
+- Another flake can then include any component from it, or state its facts: `inputs.other.rhizome.roots.units.programs.git.unit`.
 - See [structure](../guides/structure.md) for what makes a module easy to take alone.
 - Rhizome's own are the exception, at `inputs.rhizome.roots`. See [roots](./roots.md).

@@ -20,7 +20,7 @@ let
             includes = [ (self.sender input.name) ];
           });
 
-          unit = define.unit {
+          unit = define.component {
             uses.sender = self.sender;
             provides = { sender }: [ (self.letter "from ${sender}") ];
           };

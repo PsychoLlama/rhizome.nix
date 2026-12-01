@@ -30,7 +30,7 @@ let
 in
 
 {
-  testUnitOffersWhatWasStatedByName = {
+  testComponentOffersWhatWasStatedByName = {
     # Functions do not compare, so the overlays are told by name.
     expr = (result: result // { overlays = lib.attrNames result.overlays; }) (outputs [
       flake.unit

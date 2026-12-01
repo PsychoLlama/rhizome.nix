@@ -2,7 +2,7 @@
 
 - `docs/spec/` says what rhizome is for: the problem, goals and constraints. Read it before changing the model. A change that serves no goal there, or breaks a constraint, needs the spec changed first.
 - Rhizome: typed facts and collections for composing Nix configuration.
-- Seven kinds of definition: scope, instance, fact, collection, derived, unit, group. A file's `define` makes them and `rhizome.module` names them after their attributes.
+- Seven kinds of definition: scope, instance, fact, collection, derived, component, group. A file's `define` makes them and `rhizome.module` names them after their attributes.
 - `lib/load.nix` loads a directory of modules. A module is a file of definitions.
 - `lib/core.nix` defines and evaluates them. `types.nix`, `address.nix` and `render/` are independent of it.
 - `lib/render/` is everything that draws routes. Only its `default.nix` is exported, as `rhizome.render`.
@@ -34,5 +34,5 @@
 - Comments say what a reader cannot see in the code. No history.
 - An error should be clear on its own. If one needs explaining, fix the message.
 - Give a docstring a `# Type` block when the value is a function.
-- Errors start with `rhizome:` and name the path of the unit at fault.
+- Errors start with `rhizome:` and name the path of the component at fault.
 - A shown address is `<root name>:<path>.<attribute>`. The name is for readers. Identity is the directory.

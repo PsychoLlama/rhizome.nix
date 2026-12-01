@@ -6,7 +6,7 @@ Roots that ship with rhizome, for what most configurations share. They are the f
 inherit (inputs.rhizome.roots) flake nixpkgs;
 ```
 
-- Use them like any other root: include their units, state their facts, scope your own definitions to their scopes.
+- Use them like any other root: include their components, state their facts, scope your own definitions to their scopes.
 - Pass them to `load` so modules can reach them: `rhizome.lib.load { name = "example"; } ./units { inherit lib flake nixpkgs; }`.
 - In errors and graphs they are `rhizome/nixpkgs` and `rhizome/flake`, so a root of your own may be called `flake`.
 
@@ -21,11 +21,11 @@ One package set, and what shapes it.
 - `nixpkgs.config.allow-unfree-packages`: a collection of names of unfree packages to allow.
 - `nixpkgs.source`, `nixpkgs.system`: facts the instance states. Readable inside it.
 - `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `system`.
-- A unit that adds an overlay or allows a package cannot also read `pkgs`: the set would depend on itself.
+- A component that adds an overlay or allows a package cannot also read `pkgs`: the set would depend on itself.
 
 ## flake
 
-A flake's outputs, stated by units. The flake evaluates one tree and returns `collect flake.output`.
+A flake's outputs, stated by components. The flake evaluates one tree and returns `collect flake.output`.
 
 ```nix
 outputs = inputs:

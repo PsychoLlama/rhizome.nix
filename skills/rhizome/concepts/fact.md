@@ -1,6 +1,6 @@
 # Fact and collection
 
-What units state and other units read, without either naming the other. A fact is one value. A collection is any number.
+What components state and other components read, without either naming the other. A fact is one value. A collection is any number.
 
 ```nix
 name = define.fact { scope = host.scope; type = types.str; };
@@ -28,7 +28,7 @@ port = define.collection { scope = host.scope; type = types.int; };
 ## Using one
 
 - Call it with a value to make an emission: `(host.name "web")`.
-- Name it in a unit's `uses` to read it.
+- Name it in a component's `uses` to read it.
 - `fact.type` is its type, for building other types from.
 - Only what is unscoped can be collected after `eval`. See [eval](../reference/eval.md).
 

@@ -92,7 +92,10 @@ let
       value
     else
       throw "rhizome: ${where}: a ${what} is a record, got a ${builtins.typeOf value}. ${
-        if what == "unit" then "What it provides goes in `provides`" else "Its members go in `includes`"
+        if what == "component" then
+          "What it provides goes in `provides`"
+        else
+          "Its members go in `includes`"
       }";
 
   /**
@@ -123,7 +126,7 @@ let
     Until then it can be passed around but not used. Reaching one through
     `rec` or a `let`, where a file should go through `self`, is the usual
     way to end up holding one. Using it never throws by itself, because a
-    throw would be swallowed while a unit is probed for what it provides.
+    throw would be swallowed while a component is probed for what it provides.
     Each place a definition lands checks with `named`, and says so there.
 
     # Type
@@ -141,7 +144,7 @@ let
       self:
       {
         kind = "pending";
-        # Read while a unit is probed, before `named` can object.
+        # Read while a component is probed, before `named` can object.
         id = "pending";
         inherit origin what build;
         source = written definition;
@@ -164,7 +167,7 @@ let
     through `each` with any number of them, it makes an emission. `check`
     is applied to each value when the payload is read.
 
-    The list given to `each` may depend on what a unit uses, where the
+    The list given to `each` may depend on what a component uses, where the
     emissions themselves may not.
 
     # Type
@@ -238,10 +241,10 @@ let
 
         dns = rhizome.module { name = "lab"; root = ./.; path = ./services/dns.nix; } (define: self: {
           record = define.fact { … };                            # lab:services.dns.record
-          unit = define.unit { provides = [ (self.record "…") ]; };
+          unit = define.component { provides = [ (self.record "…") ]; };
         });
 
-    - `define`: the builders `scope`, `fact`, `collection`, `derived`, `unit`
+    - `define`: the builders `scope`, `fact`, `collection`, `derived`, `component`
       and `group`. There are no others, so nothing is defined outside a module.
     - `self`: what the module exports, named.
 
@@ -301,7 +304,7 @@ let
         fact = builder "fact" nameFact;
         collection = builder "collection" nameCollection;
         derived = builder "derived" nameDerived;
-        unit = builder "unit" nameUnit;
+        component = builder "component" nameComponent;
         group = builder "group" nameGroup;
       };
 
@@ -396,7 +399,7 @@ let
     "fact"
     "collection"
     "derived"
-    "unit"
+    "component"
     "group"
     "scope"
     "instance"
@@ -422,7 +425,7 @@ let
     be scoped to, and for instances to be instances of. What sits inside
     what is decided by the tree: a user is inside a host because a user's
     instance is among a host's members, not because either scope says so.
-    So a scope's units can be used wherever their facts are provided.
+    So a scope's components can be used wherever their facts are provided.
 
     An instance is one instance of a scope, and is made from it:
 
@@ -433,11 +436,11 @@ let
         });
 
     - `includes`: members of its own, alongside the ones it is given.
-    - `type`, `label`: as for a unit.
+    - `type`, `label`: as for a component.
 
     Several instances may implement one scope: a real host and a test double
     are both hosts. Call an instance with its input, then its members:
-    `host.instance { name = "nas"; } [ … ]`. A member is a unit, a group, an
+    `host.instance { name = "nas"; } [ … ]`. A member is a component, a group, an
     instance, a bare emission, or a list of members.
 
     # Type
@@ -461,7 +464,7 @@ let
     );
 
   /**
-    One value that units state and other units read, without either naming
+    One value that components state and other components read, without either naming
     the other: a host's name, the editor to build.
 
         name = define.fact { scope = host.scope; type = t.str; };
@@ -520,7 +523,7 @@ let
 
     Calling a collection with a value makes an emission. `collection.each`
     takes a list of them, for when how many there are depends on what a
-    unit uses.
+    component uses.
 
     # Type
 
@@ -641,7 +644,7 @@ let
           record.value or (throw "rhizome: derived `${name}` needs a `value`: a function from what it uses");
 
         # Stating one is the mistake to report, and a throw here would be
-        # swallowed while a unit is probed. So it makes an emission, and
+        # swallowed while a component is probed. So it makes an emission, and
         # `stateable` objects where the emission lands.
         __functor = self: value: {
           __emission = true;
@@ -763,7 +766,7 @@ let
       throw "rhizome: nothing provides `${fact.name}`";
 
   /**
-    What a unit, a group and an instance share: a definition that may take
+    What a component, a group and an instance share: a definition that may take
     input. Called with it, it is a use of the definition and keeps its name.
 
     # Type
@@ -788,7 +791,7 @@ let
   /**
     A leaf of the tree. It reads facts and states others.
 
-        git = define.unit {
+        git = define.component {
           uses = { settings = git.settings; pkgs = host.pkgs; };
           provides = { settings, pkgs }: [ (user.file { … }) (user.package pkgs.git) ];
         };
@@ -797,20 +800,20 @@ let
     - `provides`: its emissions, or a function from what it uses to them.
       Lists may nest, so a helper can return several emissions.
     - `type`, `label`: the type of its input, and a label to tell one use
-      of the unit from another. The definition is then a function of that
+      of the component from another. The definition is then a function of that
       input: `input: { … }`.
 
-    Which facts a unit provides must not depend on what it uses, because
+    Which facts a component provides must not depend on what it uses, because
     that is worked out before anything is read. To give a collection a number of
     values that does depend on it, use one emission: `collection.each [ … ]`.
 
     # Type
 
     ```
-    nameUnit :: Address -> Position | Null -> Definition -> Unit
+    nameComponent :: Address -> Position | Null -> Definition -> Component
     ```
   */
-  nameUnit = address: _: applicable "unit" address;
+  nameComponent = address: _: applicable "component" address;
 
   /**
     Members that belong together, with typed input of their own:
@@ -821,7 +824,7 @@ let
         });
 
     - `includes`: its members.
-    - `type`, `label`: as for a unit.
+    - `type`, `label`: as for a component.
 
     A group reads nothing, so what it holds can never depend on a fact.
     It leaves no trace in the tree: its members belong to the instance the
@@ -864,12 +867,12 @@ let
     };
 
   /**
-    Members, with a unit or group that several lists name kept once.
+    Members, with a component or group that several lists name kept once.
     Two profiles may both include a program, and it is still one program.
 
     Given input, it is the same member when its input is equal too.
 
-    Two units are equal only when they are one definition: each holds
+    Two components are equal only when they are one definition: each holds
     functions, and a function equals nothing but itself. For the same
     reason, input holding a function makes an instance of its own.
 
@@ -885,7 +888,7 @@ let
       shared =
         member:
         lib.elem (member.kind or null) [
-          "unit"
+          "component"
           "group"
         ];
 
@@ -942,12 +945,12 @@ let
     # Type
 
     ```
-    discard :: Fact -> Unit
+    discard :: Fact -> Component
     ```
   */
   discard =
     fact:
-    nameUnit (local "discard `${(named "rhizome: `discard`" fact).name}`") null {
+    nameComponent (local "discard `${(named "rhizome: `discard`" fact).name}`") null {
       uses.discarded = fact;
     };
 
@@ -974,7 +977,7 @@ let
   distinct = facts: lib.attrValues (lib.listToAttrs (map (c: lib.nameValuePair c.id c) facts));
 
   /**
-    A unit, group or instance, read once: where it is, what it declares,
+    A component, group or instance, read once: where it is, what it declares,
     and its definition given its input.
 
     - `path`, `where`: the trail to it, which is the one it sits under and
@@ -1055,8 +1058,8 @@ let
     || throw "rhizome: ${where}: ${verb} `${fact.name}` outside a `${fact.scope.name}` instance";
 
   /**
-    Reject declarations that form a loop: a unit that uses A and provides
-    into B makes B depend on A. Dependency is tracked per unit, so one
+    Reject declarations that form a loop: a component that uses A and provides
+    into B makes B depend on A. Dependency is tracked per component, so one
     that uses A makes everything it provides depend on A.
 
     # Type
@@ -1090,7 +1093,7 @@ let
       ${lib.concatMapStringsSep "\n" (
         edge: "  ${edge.from.name} -> ${edge.to.name}, in ${edge.where}"
       ) looping}
-      A unit that uses a fact makes everything it provides depend on it. If only part of one does, split it. A derived value depends on everything it uses.'';
+      A component that uses a fact makes everything it provides depend on it. If only part of one does, split it. A derived value depends on everything it uses.'';
 
   /**
     The entries one emission makes: one, or one per value for `collection.each`.
@@ -1169,18 +1172,18 @@ let
     };
 
   /**
-    A unit: what it reads, what it provides, and the checks on both.
+    A component: what it reads, what it provides, and the checks on both.
 
     # Type
 
     ```
-    evaluateUnit :: Context -> Unit -> Evaluated
+    evaluateComponent :: Context -> Component -> Evaluated
     ```
   */
-  evaluateUnit =
+  evaluateComponent =
     context: node:
     let
-      this = declare context "unit" [ "provides" "uses" ] node;
+      this = declare context "component" [ "provides" "uses" ] node;
       inherit (this)
         path
         where
@@ -1208,7 +1211,7 @@ let
 
       # Which facts it provides, found without reading anything:
       # it is run with values that throw. That works whenever only the
-      # payloads, not the list, depend on what the unit uses.
+      # payloads, not the list, depend on what the component uses.
       probe = builtins.tryEval (
         let
           facts = map factOf (run (lib.mapAttrs (_: _: throw "rhizome: read during probe") uses));
@@ -1230,7 +1233,7 @@ let
       emissions = map (emission: emission // { fact = factOf emission; }) (run used);
     in
     {
-      # Keyed by fact, so only units that emit into a fact are
+      # Keyed by fact, so only components that emit into a fact are
       # asked for it, and one whose list depends on a fact never waits on
       # itself.
       table = lib.listToAttrs (
@@ -1426,10 +1429,10 @@ let
       evaluateEmission context node
     else if (node.kind or null) == "instance" then
       evaluateInstance context node
-    else if (node.kind or null) == "unit" then
-      evaluateUnit context node
+    else if (node.kind or null) == "component" then
+      evaluateComponent context node
     else
-      throw "rhizome: ${show-trail context.path}: a member must be a unit, a group, an instance, or an emission, got ${
+      throw "rhizome: ${show-trail context.path}: a member must be a component, a group, an instance, or an emission, got ${
         if (node.kind or null) == "derived" then
           "`${node.name}`, which is derived. It is read by naming it in `uses`"
         else if (node.kind or null) != null then

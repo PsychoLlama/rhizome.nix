@@ -7,7 +7,7 @@ let
 
   source = ../../tests/fixtures/nixpkgs;
 
-  # A unit that reads the set and says what `read` makes of it.
+  # A component that reads the set and says what `read` makes of it.
   local =
     read:
     rhizome.module
@@ -20,7 +20,7 @@ let
         define: self: {
           seen = define.collection { type = t.any; };
 
-          reader = define.unit {
+          reader = define.component {
             uses.pkgs = nixpkgs.pkgs;
             provides = { pkgs }: [ (self.seen (read pkgs)) ];
           };

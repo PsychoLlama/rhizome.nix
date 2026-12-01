@@ -21,7 +21,7 @@ in
   scope = define.scope { };
 
   /**
-    The package set. A unit that shapes it cannot also read it.
+    The package set. A component that shapes it cannot also read it.
   */
   pkgs = define.fact {
     scope = self.scope;
@@ -74,7 +74,7 @@ in
     Builds the set. Included by `instance`; include it directly only where
     something else states `source` and `system`.
   */
-  unit = define.unit {
+  unit = define.component {
     uses = {
       source = self.source;
       system = self.system;

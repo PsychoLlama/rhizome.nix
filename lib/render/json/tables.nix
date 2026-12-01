@@ -10,7 +10,7 @@
   - `definitions`: `{ id, root, kind, path, name }`. Everything that
     appears in a route. `root` is null for what belongs to no root, such
     as the tree itself.
-  - `nodes`: `{ id, parent, definition, label }`. The uses of units and
+  - `nodes`: `{ id, parent, definition, label }`. The uses of components and
     instances the routes touch, the derived values, and the instances
     above them. The one
     without a parent is the tree, and a parent comes before what is in it.

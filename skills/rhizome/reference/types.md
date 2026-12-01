@@ -1,6 +1,6 @@
 # types
 
-Validators for what is stated and for the input of units, groups and instances. They check a value and never combine it. A file receives them as `types`; outside one they are `rhizome.types`. The examples bind them as `t`.
+Validators for what is stated and for the input of components, groups and instances. They check a value and never combine it. A file receives them as `types`; outside one they are `rhizome.types`. The examples bind them as `t`.
 
 ## Primitives
 

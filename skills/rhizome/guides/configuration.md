@@ -1,10 +1,10 @@
 # Configuration
 
-A unit can be made configurable in four ways. They differ in who decides and how many may.
+A component can be made configurable in four ways. They differ in who decides and how many may.
 
 ## Typed input
 
-- The unit, group or instance declares `type` and is a function of `input`. Whoever includes it decides.
+- The component, group or instance declares `type` and is a function of `input`. Whoever includes it decides.
 - Use it for what one includer knows: `(backup.unit { path = "/srv/photos"; })`.
 - Two inclusions with different input are two uses. Use that for things that can exist twice, and avoid it for things that cannot.
 - Give fields a `t.default` when most includers should not have to care.
@@ -13,14 +13,14 @@ A unit can be made configurable in four ways. They differ in who decides and how
 
 - One statement anywhere in the instance decides.
 - Use it for what must have exactly one answer, wherever it comes from: a user's identity, which package provides a program.
-- The unit stays a singleton. Any member of the instance can state the value, not only the includer.
+- The component stays a singleton. Any member of the instance can state the value, not only the includer.
 - Without a `default` a missing value is an error. With one, readers receive the default.
 
 ## A collection
 
-- Every unit may add to it.
+- Every component may add to it.
 - Use it for what accumulates: settings, aliases, plugins, firewall ports.
-- This is how one unit extends another without the other knowing.
+- This is how one component extends another without the other knowing.
 
 ## A constant
 
@@ -56,7 +56,7 @@ in
     type = t.attrs;
   };
 
-  unit = define.unit {
+  unit = define.component {
     uses = { inherit (self) identity package settings; };
 
     provides =
@@ -78,7 +78,7 @@ in
 ```
 
 - A user's instance states `git.identity` once.
-- A pager unit adds `(git.settings { core.pager = "delta"; })`. The module system merges the settings, so two units setting one key differently is its error to report.
+- A pager component adds `(git.settings { core.pager = "delta"; })`. The module system merges the settings, so two components setting one key differently is its error to report.
 - `git.unit` is still included plainly, by any number of profiles, and is one git.
 
 ## Reusing types

@@ -62,7 +62,7 @@
 
       /**
         Roots for what most configurations share, built against this
-        flake's nixpkgs `lib`. Include their units and state their facts
+        flake's nixpkgs `lib`. Include their components and state their facts
         like any other root's: `inputs.rhizome.roots.flake.unit`.
 
         A consumer publishes its own under `rhizome.roots`. These sit at

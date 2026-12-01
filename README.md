@@ -16,29 +16,29 @@ The downsides grow with the scale of your ambition:
 - Dependencies and effects are global. Tracing a change requires searching the codebase.
 - Getting data, configs, or packages out means evaluating a whole system.
 
-Rhizome sits above the module system. Units state typed facts and read them, and a tree of instances (hosts, users) decides who sees what.
+Rhizome sits above the module system. Components state typed facts and read them, and a tree of instances (hosts, users) decides who sees what.
 
-- Dependencies are explicit. A missing or unread value is an error naming the unit.
-- Instances nest. Two hosts can configure the same unit differently.
-- Units are plain values with no global namespace.
+- Dependencies are explicit. A missing or unread value is an error naming the component.
+- Instances nest. Two hosts can configure the same component differently.
+- Components are plain values with no global namespace.
 - One tree produces many outputs: NixOS/HM/Darwin modules, Prometheus scrape targets, Terraform inputs, etc.
 
 ## Example
 
-A laptop, two users, and units configuring `git` and `delta` programs.
+A laptop, two users, and components configuring `git` and `delta` programs.
 
 ```nix
 # units/programs/git.nix
 { lib, types, root, self, define, ... }:
 
 {
-  # Other units can add to this. One per user.
+  # Other components can add to this. One per user.
   settings = define.collection {
     scope = root.platform.user.scope;
     type = types.attrs;
   };
 
-  unit = define.unit {
+  unit = define.component {
     uses.settings = self.settings;
 
     provides = { settings }: [
@@ -58,8 +58,8 @@ A laptop, two users, and units configuring `git` and `delta` programs.
 { root, define, ... }:
 
 {
-  # Another unit configures git's diff viewer.
-  unit = define.unit {
+  # Another component configures git's diff viewer.
+  unit = define.component {
     provides = [ (root.programs.git.settings { core.pager = "delta"; }) ];
   };
 }

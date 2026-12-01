@@ -16,7 +16,7 @@
   - `root`: the whole root, so any file can reach any other.
   - `self`: what this file returns, with its definitions named.
   - `define`: the builders: `define.scope`, `define.fact`,
-    `define.collection`, `define.unit` and `define.group`.
+    `define.collection`, `define.component` and `define.group`.
 
   The library itself is not passed. A file that needs it, to evaluate a
   tree of its own, can be given it with the other arguments.

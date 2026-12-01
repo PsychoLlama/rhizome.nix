@@ -1,3 +1,3 @@
 { define, ... }:
 
-define.unit { }
+define.component { }

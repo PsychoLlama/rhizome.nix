@@ -15,7 +15,7 @@ let
       (
         define: self: {
           # States a package and a shell made from the system's set.
-          builder = define.unit {
+          builder = define.component {
             uses.pkgs = nixpkgs.pkgs;
 
             provides =

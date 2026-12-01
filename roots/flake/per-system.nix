@@ -66,7 +66,7 @@ in
   /**
     Offers what was stated for this system. Included by `instance`.
   */
-  unit = define.unit {
+  unit = define.component {
     uses = {
       system = nixpkgs.system;
       packages = self.package;
