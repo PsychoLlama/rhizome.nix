@@ -42,7 +42,7 @@ Validators for what is stated and for the input of components, groups and instan
 - A check looks at the value itself and never at what it holds. `t.attrs-of t.path` checks that it was given an attrset.
 - What a list, an attrset or a record holds is checked when it is used. A set of packages is typed without evaluating one of them, and naming what is in it evaluates none.
 - A wrong value that nothing uses is never reported.
-- The fields of an input are the exception: they are checked with the tree, used or not. What they hold in turn is checked when used.
+- An input is no exception. An unknown or missing field is reported with the tree, and what a field holds when the node uses it.
 
 ## Errors
 

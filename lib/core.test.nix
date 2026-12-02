@@ -675,9 +675,24 @@ in
     expectedError = failure "stale: unknown field `collects`";
   };
 
-  testInputIsTypeChecked = {
+  testInputIsTypeChecked =
+    let
+      shout = component "shout" (input: {
+        type.text = t.str;
+        provides = [ (report [ input.text ]) ];
+      });
+    in
+    {
+      expr = reports (shout {
+        text = 1;
+      });
+      expectedError = failure "root > test:shout: input: text: expected str, got a int";
+    };
+
+  # Like any value, a field is checked when it is used.
+  testInputNothingUsesIsNotChecked = {
     expr = reports (team { prefix = 1; } [ ]);
-    expectedError = failure "root > test:team: input: prefix: expected str, got a int";
+    expected = [ ];
   };
 
   # A label reads the input the component sees, defaults included.
@@ -696,8 +711,7 @@ in
       expected = [ "root > test:shout[hey]" ];
     };
 
-  # A field is checked with the tree. What it holds is checked when it is
-  # used, and the error still names the node it was given to.
+  # The same deeper in, and the error still names the node it was given to.
   testInputIsCheckedInsideWhenUsed =
     let
       ports = component "ports" (input: {
@@ -1286,7 +1300,10 @@ in
   testGroupInputIsTypeChecked = {
     expr = reports (
       team { prefix = "hi"; } [
-        (bundle "strict" { type.text = t.str; } { text = 1; })
+        (bundle "strict" (input: {
+          type.text = t.str;
+          includes = [ (report [ input.text ]) ];
+        }) { text = 1; })
       ]
     );
 
