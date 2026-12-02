@@ -1,4 +1,9 @@
-{ rhizome, roots, ... }:
+{
+  lib,
+  rhizome,
+  roots,
+  ...
+}:
 
 let
   inherit (roots) nixpkgs;
@@ -60,77 +65,24 @@ in
     expected = [ "hello!" ];
   };
 
-  testOnlyNamedUnfreePackagesAreAllowed = {
-    expr = built (
-      pkgs:
-      map pkgs.allows [
-        "steam"
-        "slack"
-      ]
-    ) [ (nixpkgs.config.allow-unfree-packages "steam") ];
+  # Merging is left to nixpkgs, which is handed every piece.
+  testConfigIsEveryPieceStated = {
+    expr = built (pkgs: pkgs.config) [
+      (nixpkgs.config { allowUnfreePackages = [ "steam" ]; })
+      (nixpkgs.config { cudaSupport = true; })
+    ];
 
     expected = [
-      [
-        true
-        false
-      ]
+      (lib.mkMerge [
+        { allowUnfreePackages = [ "steam" ]; }
+        { cudaSupport = true; }
+      ])
     ];
   };
 
-  testUnfreePredicatesAllowWhatNoNameDoes = {
-    expr = built (
-      pkgs:
-      map pkgs.allows [
-        "steam"
-        "steam-run"
-        "slack"
-      ]
-    ) [ (nixpkgs.config.allow-unfree-predicates (pkg: pkg.pname == "steam-run")) ];
-
-    expected = [
-      [
-        false
-        true
-        false
-      ]
-    ];
-  };
-
-  testConfigIsStrictUntilStated = {
-    expr = built (pkgs: removeAttrs pkgs.config [ "allowUnfreePredicate" ]) [ ];
-
-    expected = [
-      {
-        permittedInsecurePackages = [ ];
-        allowBroken = false;
-        allowUnsupportedSystem = false;
-        allowAliases = true;
-        cudaSupport = false;
-        rocmSupport = false;
-      }
-    ];
-  };
-
-  testConfigIsWhatWasStated = {
-    expr = built (pkgs: removeAttrs pkgs.config [ "allowUnfreePredicate" ]) [
-      (nixpkgs.config.permitted-insecure-packages "openssl-1.1.1w")
-      (nixpkgs.config.allow-broken true)
-      (nixpkgs.config.allow-unsupported-system true)
-      (nixpkgs.config.allow-aliases false)
-      (nixpkgs.config.cuda-support true)
-      (nixpkgs.config.rocm-support true)
-    ];
-
-    expected = [
-      {
-        permittedInsecurePackages = [ "openssl-1.1.1w" ];
-        allowBroken = true;
-        allowUnsupportedSystem = true;
-        allowAliases = false;
-        cudaSupport = true;
-        rocmSupport = true;
-      }
-    ];
+  testConfigIsEmptyUntilStated = {
+    expr = built (pkgs: pkgs.config) [ ];
+    expected = [ (lib.mkMerge [ ]) ];
   };
 
   testSetIsBuiltOnItsOwnPlatformUnlessToldOtherwise = {
@@ -202,8 +154,7 @@ in
                           pkgs = import source options;
                         in
                         {
-                          inherit (pkgs) system greeting;
-                          steam = pkgs.allows "steam";
+                          inherit (pkgs) system greeting config;
                         }
                       ))
                     ];
@@ -222,7 +173,7 @@ in
             (local (pkgs: pkgs.system)).reader
             other.reader
             (nixpkgs.overlays (final: prev: { greeting = "hello"; }))
-            (nixpkgs.config.allow-unfree-packages "steam")
+            (nixpkgs.config { allowUnfreePackages = [ "steam" ]; })
           ]
       )).collect
         other.seen;
@@ -231,7 +182,7 @@ in
       {
         system = "x86_64-linux";
         greeting = "hello";
-        steam = true;
+        config = lib.mkMerge [ { allowUnfreePackages = [ "steam" ]; } ];
       }
     ];
   };

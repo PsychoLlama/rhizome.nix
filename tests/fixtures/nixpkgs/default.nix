@@ -15,7 +15,6 @@ let
     system = crossSystem;
     stdenv.buildPlatform.system = localSystem;
     stdenv.hostPlatform.system = crossSystem;
-    allows = name: config.allowUnfreePredicate { pname = name; };
   };
 in
 

@@ -4,7 +4,6 @@
 {
   lib,
   types,
-  root,
   self,
   define,
   ...
@@ -64,6 +63,16 @@ in
   };
 
   /**
+    Pieces of the `config` argument of `import <nixpkgs> { }`, in nixpkgs'
+    own words: `{ allowUnfreePackages = [ "steam" ]; }`. nixpkgs merges
+    them as it merges the definitions of any option.
+  */
+  config = define.collection {
+    scope = nixpkgs.scope;
+    type = t.attrs;
+  };
+
+  /**
     One package set, built for everything inside. Give `build-platform` to
     cross compile.
   */
@@ -93,17 +102,11 @@ in
     scope = nixpkgs.scope;
 
     uses = {
-      inherit (nixpkgs) host-platform build-platform overlays;
-
-      inherit (root.config)
-        allow-unfree-packages
-        allow-unfree-predicates
-        permitted-insecure-packages
-        allow-broken
-        allow-unsupported-system
-        allow-aliases
-        cuda-support
-        rocm-support
+      inherit (nixpkgs)
+        host-platform
+        build-platform
+        overlays
+        config
         ;
     };
 
@@ -112,14 +115,7 @@ in
         host-platform,
         build-platform,
         overlays,
-        allow-unfree-packages,
-        allow-unfree-predicates,
-        permitted-insecure-packages,
-        allow-broken,
-        allow-unsupported-system,
-        allow-aliases,
-        cuda-support,
-        rocm-support,
+        config,
       }:
       let
         cross = build-platform != null && build-platform != host-platform;
@@ -127,20 +123,7 @@ in
       {
         localSystem = if cross then build-platform else host-platform;
         inherit overlays;
-
-        config = {
-          allowUnfreePredicate =
-            pkg:
-            lib.elem (lib.getName pkg) allow-unfree-packages
-            || lib.any (allowed: allowed pkg) allow-unfree-predicates;
-
-          permittedInsecurePackages = permitted-insecure-packages;
-          allowBroken = allow-broken;
-          allowUnsupportedSystem = allow-unsupported-system;
-          allowAliases = allow-aliases;
-          cudaSupport = cuda-support;
-          rocmSupport = rocm-support;
-        };
+        config = lib.mkMerge config;
       }
       // lib.optionalAttrs cross { crossSystem = host-platform; };
   };

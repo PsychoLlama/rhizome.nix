@@ -19,15 +19,11 @@ One package set, and what shapes it.
 - It also takes `build-platform`, the platform the set is built on, to cross compile. Left out, the set is built on the platform it is for.
 - `nixpkgs.pkgs`: the set. Something inside must read it.
 - `nixpkgs.overlays`: a collection of overlays, applied in the order stated.
-- `nixpkgs.config.allow-unfree-packages`: a collection of names of unfree packages to allow.
-- `nixpkgs.config.allow-unfree-predicates`: a collection of functions from a package to whether it is allowed though unfree. One saying yes is enough.
-- `nixpkgs.config.permitted-insecure-packages`: a collection of insecure packages to permit, each by name and version, such as `openssl-1.1.1w`.
-- `nixpkgs.config.allow-broken`, `allow-unsupported-system`, `cuda-support`, `rocm-support`: facts, switches of `config` that are off unless stated. `(nixpkgs.config.cuda-support true)`.
-- `nixpkgs.config.allow-aliases`: the same, and on unless stated.
+- `nixpkgs.config`: a collection of pieces of nixpkgs' `config`, in its own words: `(nixpkgs.config { allowUnfreePackages = [ "steam" ]; })`. nixpkgs merges them as it merges the definitions of any option, so lists join and two pieces that disagree on a setting are its error.
 - `nixpkgs.source`, `nixpkgs.host-platform`, `nixpkgs.build-platform`: facts the instance states. Readable inside it. `build-platform` is null when it was left out.
 - `nixpkgs.options`: a derived value, `{ localSystem, overlays, config }`, with `crossSystem` when cross compiling: what the set is imported with, apart from its source. Build a second set to match with `import other options`, such as another channel.
 - `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `host-platform`.
-- A component that adds an overlay or allows a package cannot also read `pkgs` or `options`: the set would depend on itself.
+- A component that adds an overlay or states `config` cannot also read `pkgs` or `options`: the set would depend on itself.
 
 ## host
 
