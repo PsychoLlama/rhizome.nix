@@ -18,11 +18,11 @@ in
 
 {
   /**
-    Home Manager itself: a path, or a flake input. Stated for a machine.
+    Home Manager itself, as a flake input. Stated for a machine.
   */
   source = define.fact {
     scope = host.scope;
-    type = t.either t.path t.attrs;
+    type = t.attrs;
     allow-unread = true;
   };
 
@@ -37,11 +37,12 @@ in
   };
 
   /**
-    Hands the user's modules to their account on a NixOS machine. For a
-    user inside a `host.scope` instance that states `source`. The
-    machine's package set is used unless a module says otherwise.
+    Hands the user's modules to their account on a NixOS machine, through
+    Home Manager's NixOS module. For a user inside a `host.scope`
+    instance that states `source`. The machine's package set is used
+    unless a module says otherwise.
   */
-  unit = define.component {
+  nixos = define.component {
     uses = {
       inherit (root) name;
       inherit (home-manager) source;
@@ -58,7 +59,11 @@ in
         (host.nixos.module (
           { lib, ... }:
           {
-            imports = [ (toString source + "/nixos") ];
+            imports = [
+              (source.nixosModules.home-manager
+                or (throw "rhizome: `${home-manager.nixos.name}` imports `nixosModules.home-manager`, which `${home-manager.source.name}` does not have. State the flake input: `(${home-manager.source.name} inputs.home-manager)`")
+              )
+            ];
 
             home-manager = {
               useGlobalPkgs = lib.mkDefault true;

@@ -8,7 +8,16 @@
 let
   inherit (roots) flake host nixpkgs;
 
-  source = ../../tests/fixtures/nixpkgs;
+  # Stands in for the nixpkgs flake: a package set to import, and a
+  # `nixosSystem` that returns only what it was given.
+  source = {
+    outPath = ../../tests/fixtures/nixpkgs;
+
+    lib.nixosSystem = arguments: {
+      _type = "configuration";
+      inherit (arguments) modules;
+    };
+  };
 
   t = rhizome.types;
 
@@ -49,8 +58,10 @@ let
   tree = members: rhizome.eval { name = "root"; } (local.instance { name = "ava"; } members);
 
   # The flake's outputs, with `ava` on a package set of its own.
-  outputs =
-    members:
+  outputs = outputsFrom source;
+
+  outputsFrom =
+    source: members:
     (rhizome.eval { name = "root"; } [
       flake.unit
 
@@ -127,7 +138,7 @@ in
           ]).nixosConfigurations.ava;
       in
       {
-        inherit (machine) _type system;
+        inherit (machine) _type;
 
         modules = map (
           module:
@@ -143,7 +154,6 @@ in
 
     expected = {
       _type = "configuration";
-      system = null;
 
       modules = [
         [ { services.openssh.enable = true; } ]
@@ -161,6 +171,19 @@ in
     expectedError = {
       type = "ThrownError";
       msg = "rhizome/host:nixos.unit: uses `rhizome/host:name`, which";
+    };
+  };
+
+  testConfigurationNeedsTheNixpkgsFlake = {
+    expr =
+      (outputsFrom source.outPath [
+        (host.name "ava")
+        host.nixos.unit
+      ]).nixosConfigurations.ava;
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "`rhizome/host:nixos.configuration` evaluates the machine with `lib.nixosSystem`, which only the nixpkgs flake has.\n  `rhizome/nixpkgs:source` is a path. State the flake input";
     };
   };
 

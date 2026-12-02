@@ -10,7 +10,19 @@ let
 
   t = rhizome.types;
 
-  source = ../../tests/fixtures/home-manager;
+  # Stands in for the Home Manager flake: the options a user's modules
+  # are handed to, with nothing behind them.
+  source.nixosModules.home-manager =
+    { lib, ... }:
+    {
+      options.home-manager = {
+        useGlobalPkgs = lib.mkOption { type = lib.types.bool; };
+        useUserPackages = lib.mkOption { type = lib.types.bool; };
+
+        # Each user's modules, as they were handed over.
+        users = lib.mkOption { type = lib.types.attrsOf (lib.types.attrsOf lib.types.raw); };
+      };
+    };
 
   local =
     rhizome.module
@@ -55,12 +67,12 @@ in
 
         (local.user { name = "ada"; } [
           (user.home-manager.module { greeting = "hello"; })
-          user.home-manager.unit
+          user.home-manager.nixos
         ])
 
         (local.user { name = "bob"; } [
           (user.home-manager.module { greeting = "hey"; })
-          user.home-manager.unit
+          user.home-manager.nixos
         ])
       ]).users;
 
@@ -87,7 +99,7 @@ in
         home-manager = handed [
           (user.home-manager.source source)
           (host.nixos.module { home-manager.useUserPackages = false; })
-          (local.user { name = "ada"; } [ user.home-manager.unit ])
+          (local.user { name = "ada"; } [ user.home-manager.nixos ])
         ];
       in
       {
@@ -112,11 +124,23 @@ in
   };
 
   testUnitNeedsASource = {
-    expr = handed [ (local.user { name = "ada"; } [ user.home-manager.unit ]) ];
+    expr = handed [ (local.user { name = "ada"; } [ user.home-manager.nixos ]) ];
 
     expectedError = {
       type = "ThrownError";
-      msg = "rhizome/user:home-manager.unit: uses `rhizome/user:home-manager.source`, which";
+      msg = "rhizome/user:home-manager.nixos: uses `rhizome/user:home-manager.source`, which";
+    };
+  };
+
+  testSourceMustBeTheFlake = {
+    expr = handed [
+      (user.home-manager.source { outPath = /home-manager; })
+      (local.user { name = "ada"; } [ user.home-manager.nixos ])
+    ];
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "`rhizome/user:home-manager.nixos` imports `nixosModules.home-manager`, which `rhizome/user:home-manager.source` does not have";
     };
   };
 

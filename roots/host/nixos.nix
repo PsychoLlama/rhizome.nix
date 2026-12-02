@@ -28,9 +28,9 @@ in
   };
 
   /**
-    The machine, evaluated: what `lib.nixosSystem` returns. For a machine
-    inside a `nixpkgs.scope` instance. NixOS comes from that instance's
-    `source` and is given its package set.
+    The machine, evaluated by `lib.nixosSystem`. For a machine inside a
+    `nixpkgs.scope` instance whose `source` is the nixpkgs flake: NixOS
+    comes from there and is given that instance's package set.
   */
   configuration = define.derived {
     scope = root.scope;
@@ -47,11 +47,15 @@ in
         system,
         pkgs,
       }:
-      import (toString source + "/nixos/lib/eval-config.nix") {
-        # The platform is a module's to say. Left unset, it is read from
-        # the machine doing the evaluating.
-        system = null;
-
+      let
+        nixosSystem =
+          source.lib.nixosSystem or (throw ''
+            rhizome: `${nixos.configuration.name}` evaluates the machine with `lib.nixosSystem`, which only the nixpkgs flake has.
+              `${nixpkgs.source.name}` is ${
+                if lib.isAttrs source then "an attrset without it" else "a ${lib.typeOf source}"
+              }. State the flake input: `source = inputs.nixpkgs`'');
+      in
+      nixosSystem {
         modules = modules ++ [
           {
             nixpkgs = {
