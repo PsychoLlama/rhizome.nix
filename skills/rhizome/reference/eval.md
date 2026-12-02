@@ -29,6 +29,7 @@ result.collect files.file
 - What is unscoped is exempt from the unread check: whoever calls `eval` is its reader.
 - Each `collect` is separate. Collecting one does not evaluate the values of another.
 - A configuration may evaluate several trees. See [composition](../guides/composition.md).
+- A flake publishes each result under `rhizome.evaluations`, named after its tree: `rhizome.evaluations.fleet = result;`. Tools find a composition there to query or draw. See [roots](./roots.md) for stating it from a component.
 - Every error starts with `rhizome:` and names where the fault is: `fleet > lab:platform.host.instance[web] > lab:programs.git.unit`. The first step is the tree. Each one after is a definition, as its root's name, a colon, and what follows `root.` in a file.
 
 ## Related

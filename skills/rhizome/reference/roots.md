@@ -114,6 +114,7 @@ outputs = inputs:
     tree = inputs.rhizome.lib.eval { name = "outputs"; } [
       (flake.inputs inputs)
       (flake.root { inherit example; })
+      (flake.evaluation { outputs = tree; })
       flake.unit
 
       (map (
@@ -138,7 +139,8 @@ outputs = inputs:
 - `flake.home-configuration`: `homeConfigurations`, by name.
 - `flake.template`: `templates`, by name, each `{ description; path; }`.
 - `flake.root`: `rhizome.roots`, by name. See [load](./load.md).
-- `flake.unit`: reads those six and states them as `flake.output`. Include it once, at the top.
+- `flake.evaluation`: `rhizome.evaluations`, by name: what `rhizome.eval` returned, for tools that query or draw the composition. A tree may state itself. See [eval](./eval.md).
+- `flake.unit`: reads those seven and states them as `flake.output`. Include it once, at the top.
 
 ### Per system
 

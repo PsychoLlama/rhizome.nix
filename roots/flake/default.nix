@@ -125,6 +125,12 @@ in
   root = named [ "rhizome" "roots" ] { type = t.attrs-of t.attrs; };
 
   /**
+    `rhizome.evaluations`, by name: what `rhizome.eval` returned, for
+    tools that query or draw a composition.
+  */
+  evaluation = named [ "rhizome" "evaluations" ] { type = t.attrs-of t.attrs; };
+
+  /**
     `templates`, by name.
   */
   template = named [ "templates" ] {
@@ -144,6 +150,7 @@ in
       home-configurations = flake.home-configuration;
       overlays = flake.overlay;
       roots = flake.root;
+      evaluations = flake.evaluation;
       templates = flake.template;
     };
 
@@ -154,6 +161,7 @@ in
         home-configurations,
         overlays,
         roots,
+        evaluations,
         templates,
       }:
       [
@@ -161,7 +169,7 @@ in
           nixosConfigurations = nixos-configurations;
           darwinConfigurations = darwin-configurations;
           homeConfigurations = home-configurations;
-          rhizome = { inherit roots; };
+          rhizome = { inherit roots evaluations; };
           inherit overlays templates;
         })
       ];

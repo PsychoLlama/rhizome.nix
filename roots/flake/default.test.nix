@@ -33,6 +33,46 @@ let
 in
 
 {
+  # A tree states what evaluating it returned, itself included.
+  testEvaluationIsOfferedByName = {
+    expr =
+      let
+        tree = rhizome.eval { name = "root"; } [
+          flake.unit
+          (flake.overlay { first = final: prev: { }; })
+          (flake.evaluation { root = tree; })
+        ];
+
+        offered = (tree.collect flake.output).rhizome.evaluations;
+      in
+      {
+        names = lib.attrNames offered;
+        result = lib.attrNames offered.root;
+        overlays = lib.attrNames (offered.root.collect flake.overlay);
+      };
+
+    expected = {
+      names = [ "root" ];
+
+      result = [
+        "collect"
+        "routes"
+      ];
+
+      overlays = [ "first" ];
+    };
+  };
+
+  testEvaluationIsStatedOnce = {
+    expr = outputs [
+      flake.unit
+      (flake.evaluation { root = { }; })
+      (flake.evaluation { root = { }; })
+    ];
+
+    expectedError = failure "rhizome: flake output `rhizome.evaluations.root` is stated more than once";
+  };
+
   testComponentOffersWhatWasStatedByName = {
     # Functions do not compare, so the overlays are told by name.
     expr = (result: result // { overlays = lib.attrNames result.overlays; }) (outputs [
@@ -59,7 +99,10 @@ in
       };
       darwinConfigurations.mac = machine "mac";
       homeConfigurations.ada = home "ada";
-      rhizome.roots.lab = { };
+      rhizome = {
+        roots.lab = { };
+        evaluations = { };
+      };
       templates.basic = {
         description = "A start";
         path = /templates/basic;
