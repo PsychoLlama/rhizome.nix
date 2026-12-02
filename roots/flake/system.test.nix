@@ -127,19 +127,99 @@ in
     expectedError = failure "rhizome: flake system `x86_64-linux` has 2 instances";
   };
 
-  # Naming what a system exports evaluates none of it.
-  testPackagesAreNamedWithoutBeingEvaluated = {
-    expr =
-      lib.attrNames
-        (outputs (
-          system "x86_64-linux" [
-            unused
-            (export.packages { hello = throw "evaluated"; })
-          ]
-        )).packages.x86_64-linux;
+  # Naming everything a flake returns, down to each package, imports no
+  # package set and evaluates nothing exported.
+  testOutputsAreNamedWithoutBeingEvaluated =
+    let
+      unevaluated =
+        name:
+        flake.system.instance {
+          source = ../../tests/fixtures/unevaluated;
+          system = name;
+        } [ local.builder ];
 
-    expected = [ "hello" ];
-  };
+      result = outputs [
+        (unevaluated "x86_64-linux")
+        (unevaluated "aarch64-darwin")
+        (export.overlays { default = throw "evaluated"; })
+        (export.templates { basic = throw "evaluated"; })
+        (export.nixos-modules { ssh = throw "evaluated"; })
+        (export.nixos-configurations { web = throw "evaluated"; })
+        (export.rhizome.roots { lab = throw "evaluated"; })
+        (export.other { lib = throw "evaluated"; })
+      ];
+
+      # The names down to a depth, and nothing of what is under them.
+      names = depth: value: if depth == 0 then null else lib.mapAttrs (_: names (depth - 1)) value;
+    in
+    {
+      expr = {
+        top = lib.attrNames result;
+        systems = names 3 {
+          inherit (result)
+            packages
+            devShells
+            checks
+            apps
+            ;
+        };
+        named = names 2 {
+          inherit (result)
+            overlays
+            templates
+            nixosModules
+            nixosConfigurations
+            ;
+
+          inherit (result.rhizome) roots;
+        };
+      };
+
+      expected = {
+        top = [
+          "apps"
+          "checks"
+          "devShells"
+          "lib"
+          "nixosConfigurations"
+          "nixosModules"
+          "overlays"
+          "packages"
+          "rhizome"
+          "templates"
+        ];
+
+        systems =
+          lib.genAttrs
+            [
+              "packages"
+              "devShells"
+              "checks"
+              "apps"
+            ]
+            (
+              output:
+              lib.genAttrs [ "x86_64-linux" "aarch64-darwin" ] (
+                _:
+                {
+                  packages.hello = null;
+                  devShells.default = null;
+                  checks.lint = null;
+                  apps.hello = null;
+                }
+                .${output}
+              )
+            );
+
+        named = {
+          overlays.default = null;
+          templates.basic = null;
+          nixosModules.ssh = null;
+          nixosConfigurations.web = null;
+          roots.lab = null;
+        };
+      };
+    };
 
   testPackageStatedTwiceFails = {
     expr =
