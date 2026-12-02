@@ -15,15 +15,16 @@ let
 
   t = rhizome.types;
 
-  # Stands in for the Home Manager flake: a `homeManagerConfiguration`
-  # that returns only what it was given, and the options a user's
-  # modules are handed to on NixOS, with nothing behind them.
-  home-manager.lib.homeManagerConfiguration = arguments: {
+  # Stands in for Home Manager's `homeManagerConfiguration`: returns
+  # only what it was given.
+  homeManagerConfiguration = arguments: {
     inherit (arguments) modules;
     inherit (arguments.pkgs) greeting;
   };
 
-  home-manager.nixosModules.home-manager =
+  # Stands in for Home Manager's NixOS module: the options a user's
+  # modules are handed to, with nothing behind them.
+  nixosModule =
     { lib, ... }:
     {
       options.home-manager = {
@@ -59,24 +60,27 @@ let
         }
       );
 
-  # What Home Manager is handed on a machine holding `members`, in a
-  # flake with these `inputs`.
+  # What Home Manager is handed on a machine holding `members`.
   handed =
-    inputs: members:
+    members:
     lib.head (
-      (rhizome.eval { name = "root"; } [
-        (flake.inputs inputs)
-        (local.host { } ([ local.builder ] ++ members))
-      ]).collect
+      (rhizome.eval { name = "root"; } (
+        local.host { } (
+          [
+            local.builder
+            (host.nixos.module nixosModule)
+          ]
+          ++ members
+        )
+      )).collect
         local.seen
     );
 
   # The flake's homes, with `members` on a package set of their own.
   homes =
-    inputs: members:
+    members:
     (
       (rhizome.eval { name = "root"; } [
-        (flake.inputs inputs)
         flake.unit
 
         (nixpkgs.instance {
@@ -90,8 +94,9 @@ in
 
 {
   testHomeIsOfferedToTheFlake = {
-    expr = homes { inherit home-manager; } [
+    expr = homes [
       (local.user { name = "ada"; } [
+        (user.home-manager.builder homeManagerConfiguration)
         (user.home-manager.module { home.username = "ada"; })
         user.home-manager.mount.flake
       ])
@@ -110,9 +115,20 @@ in
   };
 
   testHomesOfOneNameCollide = {
-    expr = homes { inherit home-manager; } [
-      (local.host { } [ (local.user { name = "ada"; } [ user.home-manager.mount.flake ]) ])
-      (local.host { } [ (local.user { name = "ada"; } [ user.home-manager.mount.flake ]) ])
+    expr = homes [
+      (local.host { } [
+        (local.user { name = "ada"; } [
+          (user.home-manager.builder homeManagerConfiguration)
+          user.home-manager.mount.flake
+        ])
+      ])
+
+      (local.host { } [
+        (local.user { name = "ada"; } [
+          (user.home-manager.builder homeManagerConfiguration)
+          user.home-manager.mount.flake
+        ])
+      ])
     ];
 
     expectedError = {
@@ -121,18 +137,18 @@ in
     };
   };
 
-  testHomeNeedsTheHomeManagerFlake = {
-    expr = (homes { } [ (local.user { name = "ada"; } [ user.home-manager.mount.flake ]) ]).ada;
+  testHomeNeedsABuilder = {
+    expr = (homes [ (local.user { name = "ada"; } [ user.home-manager.mount.flake ]) ]).ada;
 
     expectedError = {
       type = "ThrownError";
-      msg = "`rhizome/user:home-manager.configuration` evaluates the home with `home-manager.lib.homeManagerConfiguration`, which `rhizome/flake:inputs` does not have";
+      msg = "uses `rhizome/user:home-manager.builder`, which";
     };
   };
 
   testEachUserIsHandedTheirModules = {
     expr =
-      (handed { inherit home-manager; } [
+      (handed [
         (local.user { name = "ada"; } [
           (user.home-manager.module { greeting = "hello"; })
           user.home-manager.mount.nixos
@@ -162,33 +178,11 @@ in
   };
 
   testModulesMustBeMounted = {
-    expr = handed { inherit home-manager; } [
-      (local.user { name = "ada"; } [ (user.home-manager.module { }) ])
-    ];
+    expr = handed [ (local.user { name = "ada"; } [ (user.home-manager.module { }) ]) ];
 
     expectedError = {
       type = "ThrownError";
       msg = "provides `rhizome/user:home-manager.module`, which nothing in root";
-    };
-  };
-
-  testHomeManagerMustBeAFlakeInput = {
-    expr = handed { } [ (local.user { name = "ada"; } [ user.home-manager.mount.nixos ]) ];
-
-    expectedError = {
-      type = "ThrownError";
-      msg = "`rhizome/user:home-manager.mount.nixos` imports `home-manager.nixosModules.home-manager`, which `rhizome/flake:inputs` does not have. Name the Home Manager flake input `home-manager`";
-    };
-  };
-
-  testInputMustBeTheHomeManagerFlake = {
-    expr = handed { home-manager = { }; } [
-      (local.user { name = "ada"; } [ user.home-manager.mount.nixos ])
-    ];
-
-    expectedError = {
-      type = "ThrownError";
-      msg = "which `rhizome/flake:inputs` does not have";
     };
   };
 

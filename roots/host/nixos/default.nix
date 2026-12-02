@@ -28,34 +28,36 @@ in
   };
 
   /**
-    The machine, evaluated by `lib.nixosSystem`. For a machine inside a
-    `nixpkgs.scope` instance whose `source` is the nixpkgs flake: NixOS
-    comes from there and is given that instance's package set.
+    What evaluates the machine: `inputs.nixpkgs.lib.nixosSystem`, or
+    anything that takes `{ modules }` as it does.
+  */
+  builder = define.fact {
+    scope = root.scope;
+    type = t.function;
+    allow-unread = true;
+  };
+
+  /**
+    The machine, evaluated by its `builder`. For a machine inside a
+    `nixpkgs.scope` instance, whose package set it is given.
   */
   configuration = define.derived {
     scope = root.scope;
 
     uses = {
+      inherit (nixos) builder;
       modules = nixos.module;
-      inherit (nixpkgs) source host-platform pkgs;
+      inherit (nixpkgs) host-platform pkgs;
     };
 
     value =
       {
+        builder,
         modules,
-        source,
         host-platform,
         pkgs,
       }:
-      let
-        nixosSystem =
-          source.lib.nixosSystem or (throw ''
-            rhizome: `${nixos.configuration.name}` evaluates the machine with `lib.nixosSystem`, which only the nixpkgs flake has.
-              `${nixpkgs.source.name}` is ${
-                if lib.isAttrs source then "an attrset without it" else "a ${lib.typeOf source}"
-              }. State the flake input: `source = inputs.nixpkgs`'');
-      in
-      nixosSystem {
+      builder {
         modules = modules ++ [
           {
             nixpkgs = {

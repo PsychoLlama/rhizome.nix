@@ -3,15 +3,10 @@
 let
   inherit (roots) flake host nixpkgs;
 
-  # Stands in for the nixpkgs flake: a package set to import, and a
-  # `nixosSystem` that returns only what it was given.
-  source = {
-    outPath = ../../../tests/fixtures/nixpkgs;
-
-    lib.nixosSystem = arguments: {
-      _type = "configuration";
-      inherit (arguments) modules;
-    };
+  # Stands in for `lib.nixosSystem`: returns only what it was given.
+  nixosSystem = arguments: {
+    _type = "configuration";
+    inherit (arguments) modules;
   };
 
   local =
@@ -32,15 +27,13 @@ let
       );
 
   # The flake's outputs, with `ava` on a package set of its own.
-  outputs = outputsFrom source;
-
-  outputsFrom =
-    source: members:
+  outputs =
+    members:
     (rhizome.eval { name = "root"; } [
       flake.unit
 
       (nixpkgs.instance {
-        inherit source;
+        source = ../../../tests/fixtures/nixpkgs;
         host-platform = "x86_64-linux";
       } [ (local.instance { name = "ava"; } members) ])
     ]).collect
@@ -54,6 +47,7 @@ in
         machine =
           (outputs [
             (host.name "ava")
+            (host.nixos.builder nixosSystem)
             (host.nixos.module { services.openssh.enable = true; })
             (nixpkgs.overlays (final: prev: { greeting = "hello"; }))
             host.nixos.mount.flake
@@ -96,16 +90,16 @@ in
     };
   };
 
-  testConfigurationNeedsTheNixpkgsFlake = {
+  testConfigurationNeedsABuilder = {
     expr =
-      (outputsFrom source.outPath [
+      (outputs [
         (host.name "ava")
         host.nixos.mount.flake
       ]).nixosConfigurations.ava;
 
     expectedError = {
       type = "ThrownError";
-      msg = "`rhizome/host:nixos.configuration` evaluates the machine with `lib.nixosSystem`, which only the nixpkgs flake has.\n  `rhizome/nixpkgs:source` is a path. State the flake input";
+      msg = "uses `rhizome/host:nixos.builder`, which";
     };
   };
 
@@ -114,6 +108,7 @@ in
       (rhizome.eval { name = "root"; } (
         local.instance { name = "ava"; } [
           (host.name "ava")
+          (host.nixos.builder nixosSystem)
           host.nixos.mount.flake
         ]
       )).collect
@@ -121,7 +116,7 @@ in
 
     expectedError = {
       type = "ThrownError";
-      msg = "rhizome/nixpkgs:(source|host-platform|pkgs)";
+      msg = "rhizome/nixpkgs:(host-platform|pkgs)";
     };
   };
 }

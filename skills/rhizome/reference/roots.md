@@ -35,6 +35,7 @@ instance = host.scope.instance (input: {
 
   includes = [
     (host.name input.name)
+    (host.nixos.builder inputs.nixpkgs.lib.nixosSystem)
     host.nixos.mount.flake
   ];
 });
@@ -50,10 +51,10 @@ instance = host.scope.instance (input: {
 - `host.nixos.module`: a collection of NixOS modules for the machine: `(host.nixos.module { services.openssh.enable = true; })`.
 - Read it as a list of modules, each naming the file of the component that stated it, so the module system's errors do too.
 - Something on the machine must read it. A module stated on a machine that builds no NixOS is an error.
-- `host.nixos.configuration`: a derived value, the machine evaluated by `lib.nixosSystem`. It is given `nixpkgs.pkgs`, so the machine must be inside a `nixpkgs.scope` instance.
-- NixOS comes from `nixpkgs.source`, which must then be the nixpkgs flake input, not a path.
+- `host.nixos.builder`: a fact, the function that evaluates the machine. State `inputs.nixpkgs.lib.nixosSystem`, from whichever nixpkgs the machine's NixOS should come from.
+- `host.nixos.configuration`: a derived value, what the builder returns for the machine's modules. It is given `nixpkgs.pkgs`, so the machine must be inside a `nixpkgs.scope` instance.
 - `host.nixos.mount.flake`: offers the configuration as the flake's `nixosConfigurations.<name>`. It reads `host.name`.
-- Both are optional. Read `host.nixos.module` yourself to build the machine another way, such as with NixOS from another input, or for a deployment tool that takes modules.
+- The last three are optional. Read `host.nixos.module` yourself to build the machine another way, such as for a deployment tool that takes modules.
 
 ## user
 
@@ -77,12 +78,12 @@ instance = user.scope.instance (input: {
 ### Home Manager
 
 - `user.home-manager.module`: a collection of Home Manager modules for the user, read like `host.nixos.module`. Something must read it.
-- `user.home-manager.mount.nixos`: hands the user's modules to their account on a NixOS machine, as a `host.nixos.module` importing Home Manager's `nixosModules.home-manager`. The user must be inside a `host.scope` instance. It reads `user.name`.
-- Home Manager is the flake input named `home-manager`, read from `flake.inputs`.
-- `user.home-manager.configuration`: a derived value, the user's home apart from any machine, evaluated by Home Manager's `lib.homeManagerConfiguration`. It is given `nixpkgs.pkgs`, so the user must be inside a `nixpkgs.scope` instance. What Home Manager must be told, such as `home.username`, is a module of your own.
+- `user.home-manager.mount.nixos`: hands the user's modules to their account on a NixOS machine, as a `host.nixos.module` setting `home-manager.users.<name>`. The user must be inside a `host.scope` instance. It reads `user.name`.
+- It does not import Home Manager. State that for the machine: `(host.nixos.module inputs.home-manager.nixosModules.home-manager)`, with options such as `home-manager.useGlobalPkgs`.
+- `user.home-manager.builder`: a fact, the function that evaluates a home apart from any machine. State `inputs.home-manager.lib.homeManagerConfiguration`.
+- `user.home-manager.configuration`: a derived value, what the builder returns for the user's modules. It is given `nixpkgs.pkgs`, so the user must be inside a `nixpkgs.scope` instance. What Home Manager must be told, such as `home.username`, is a module of your own.
 - `user.home-manager.mount.flake`: offers that as the flake's `homeConfigurations.<name>`, named by `user.name`. Two users of one name are an error.
-- The NixOS mount sets nothing else. Options such as `home-manager.useGlobalPkgs` are a `host.nixos.module` of your own.
-- All of these are optional. For an input by another name, a home named `<user>@<host>`, or anything else that runs Home Manager, read `user.home-manager.module` in a component of your own.
+- Everything but the collection is optional. For a home named `<user>@<host>`, or anything else that runs Home Manager, read `user.home-manager.module` in a component of your own.
 
 ## flake
 
