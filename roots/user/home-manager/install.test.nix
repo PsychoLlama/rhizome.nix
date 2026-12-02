@@ -6,7 +6,7 @@
 }:
 
 let
-  inherit (roots) host user;
+  inherit (roots) flake host user;
 
   t = rhizome.types;
 
@@ -49,10 +49,16 @@ let
       );
 
   # What Home Manager is handed on a machine holding `members`.
-  handed =
-    members:
+  handed = handedWith { };
+
+  handedWith =
+    inputs: members:
     lib.head (
-      (rhizome.eval { name = "root"; } (local.host { } ([ local.builder ] ++ members))).collect local.seen
+      (rhizome.eval { name = "root"; } [
+        (flake.inputs inputs)
+        (local.host { } ([ local.builder ] ++ members))
+      ]).collect
+        local.seen
     );
 in
 
@@ -64,12 +70,12 @@ in
 
         (local.user { name = "ada"; } [
           (user.home-manager.module { greeting = "hello"; })
-          user.home-manager.install-on-nixos
+          user.home-manager.install.nixos
         ])
 
         (local.user { name = "bob"; } [
           (user.home-manager.module { greeting = "hey"; })
-          user.home-manager.install-on-nixos
+          user.home-manager.install.nixos
         ])
       ]).users;
 
@@ -101,24 +107,64 @@ in
     };
   };
 
-  testInstallNeedsASource = {
-    expr = handed [ (local.user { name = "ada"; } [ user.home-manager.install-on-nixos ]) ];
+  testSourceIsGuessedFromTheFlakeInputs = {
+    expr =
+      (handedWith { home-manager = source; } [
+        (local.user { name = "ada"; } [
+          (user.home-manager.module { greeting = "hello"; })
+          user.home-manager.install.nixos
+        ])
+      ]).users.ada.imports;
 
-    expectedError = {
-      type = "ThrownError";
-      msg = "rhizome/user:home-manager.install-on-nixos: uses `rhizome/user:home-manager.source`, which";
+    expected = [
+      {
+        _file = /test/default.nix;
+        imports = [ { greeting = "hello"; } ];
+      }
+    ];
+  };
+
+  testStatedSourceWinsOverTheFlakeInputs = {
+    expr =
+      (handedWith { home-manager = { }; } [
+        (user.home-manager.source source)
+        (local.user { name = "ada"; } [ user.home-manager.install.nixos ])
+      ]).users;
+
+    expected = {
+      ada.imports = [ ];
     };
   };
 
-  testSourceMustBeTheFlake = {
-    expr = handed [
-      (user.home-manager.source { outPath = /home-manager; })
-      (local.user { name = "ada"; } [ user.home-manager.install-on-nixos ])
+  testInstallNeedsASource = {
+    expr = handed [ (local.user { name = "ada"; } [ user.home-manager.install.nixos ]) ];
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "`rhizome/user:home-manager.install.nixos` needs the Home Manager flake, and `rhizome/flake:inputs` has no `home-manager`. State it: `.rhizome/user:home-manager.source inputs.<name>.`";
+    };
+  };
+
+  testGuessedSourceMustBeTheFlake = {
+    expr = handedWith { home-manager = { }; } [
+      (local.user { name = "ada"; } [ user.home-manager.install.nixos ])
     ];
 
     expectedError = {
       type = "ThrownError";
-      msg = "`rhizome/user:home-manager.install-on-nixos` imports `nixosModules.home-manager`, which `rhizome/user:home-manager.source` does not have";
+      msg = "imports `nixosModules.home-manager`, which the `home-manager` in `rhizome/flake:inputs` does not have";
+    };
+  };
+
+  testStatedSourceMustBeTheFlake = {
+    expr = handed [
+      (user.home-manager.source { outPath = /home-manager; })
+      (local.user { name = "ada"; } [ user.home-manager.install.nixos ])
+    ];
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "imports `nixosModules.home-manager`, which `rhizome/user:home-manager.source` does not have";
     };
   };
 

@@ -39,4 +39,9 @@ in
     What they are called: `Ada Lovelace`.
   */
   full-name = fact t.str;
+
+  /**
+    Where mail reaches them, and what attributes their work.
+  */
+  email = fact t.str;
 }

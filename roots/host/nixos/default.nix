@@ -5,7 +5,6 @@
   lib,
   types,
   nixpkgs,
-  flake,
   root,
   self,
   define,
@@ -13,6 +12,7 @@
 }:
 
 let
+  t = types;
   nixos = self;
 in
 
@@ -23,37 +23,56 @@ in
   */
   module = define.collection {
     scope = root.scope;
-    type = types.module;
+    type = t.module;
     combine = map ({ file, value }: lib.setDefaultModuleLocation file value);
   };
 
   /**
+    The nixpkgs flake that NixOS is taken from, where that is not the
+    one the package set came from.
+  */
+  source = define.fact {
+    scope = root.scope;
+    type = t.optional t.attrs;
+    default = null;
+  };
+
+  /**
     The machine, evaluated by `lib.nixosSystem`. For a machine inside a
-    `nixpkgs.scope` instance whose `source` is the nixpkgs flake: NixOS
-    comes from there and is given that instance's package set.
+    `nixpkgs.scope` instance, whose package set it is given. NixOS comes
+    from `source`, or from that instance's `source`. Either way it must
+    be the nixpkgs flake.
   */
   configuration = define.derived {
     scope = root.scope;
 
     uses = {
+      inherit (nixos) source;
       modules = nixos.module;
-      inherit (nixpkgs) source host-platform pkgs;
+      packages = nixpkgs.source;
+      inherit (nixpkgs) host-platform pkgs;
     };
 
     value =
       {
-        modules,
         source,
+        modules,
+        packages,
         host-platform,
         pkgs,
       }:
       let
+        stated = source != null;
+        flake = if stated then source else packages;
+
         nixosSystem =
-          source.lib.nixosSystem or (throw ''
+          flake.lib.nixosSystem or (throw ''
             rhizome: `${nixos.configuration.name}` evaluates the machine with `lib.nixosSystem`, which only the nixpkgs flake has.
-              `${nixpkgs.source.name}` is ${
-                if lib.isAttrs source then "an attrset without it" else "a ${lib.typeOf source}"
-              }. State the flake input: `source = inputs.nixpkgs`'');
+              `${if stated then nixos.source.name else nixpkgs.source.name}` is ${
+                if lib.isAttrs flake then "an attrset without it" else "a ${lib.typeOf flake}"
+              }. State the flake input there${
+                lib.optionalString (!stated) ", or as `${nixos.source.name}`"
+              }: `inputs.nixpkgs`'');
       in
       nixosSystem {
         modules = modules ++ [
@@ -65,17 +84,5 @@ in
           }
         ];
       };
-  };
-
-  /**
-    Offers the machine as the flake's `nixosConfigurations.<name>`.
-  */
-  export-to-flake = define.component {
-    uses = {
-      inherit (root) name;
-      inherit (nixos) configuration;
-    };
-
-    provides = { name, configuration }: [ (flake.nixos-configuration { ${name} = configuration; }) ];
   };
 }

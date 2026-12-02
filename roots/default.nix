@@ -20,7 +20,7 @@ let
 
     user = rhizome.load { name = "rhizome/user"; } ./user {
       inherit lib;
-      inherit (roots) host;
+      inherit (roots) flake host;
     };
   };
 in
