@@ -1,27 +1,10 @@
 /**
-  Where a nix-darwin machine goes once it is evaluated.
+  Where a nix-darwin machine goes once it is evaluated. `flake` offers
+  it as the flake's `darwinConfigurations.<name>`.
 */
-{
-  flake,
-  root,
-  define,
-  ...
-}:
+{ flake, root, ... }@arguments:
 
-let
-  inherit (root) darwin;
-in
-
-{
-  /**
-    Offers the machine as the flake's `darwinConfigurations.<name>`.
-  */
-  flake = define.component {
-    uses = {
-      inherit (root) name;
-      inherit (darwin) configuration;
-    };
-
-    provides = { name, configuration }: [ (flake.darwin-configuration { ${name} = configuration; }) ];
-  };
+import ../_platform/mount.nix arguments {
+  inherit (root.darwin) configuration;
+  output = flake.darwin-configuration;
 }

@@ -1,27 +1,10 @@
 /**
-  Where a NixOS machine goes once it is evaluated.
+  Where a NixOS machine goes once it is evaluated. `flake` offers it as
+  the flake's `nixosConfigurations.<name>`.
 */
-{
-  flake,
-  root,
-  define,
-  ...
-}:
+{ flake, root, ... }@arguments:
 
-let
-  inherit (root) nixos;
-in
-
-{
-  /**
-    Offers the machine as the flake's `nixosConfigurations.<name>`.
-  */
-  flake = define.component {
-    uses = {
-      inherit (root) name;
-      inherit (nixos) configuration;
-    };
-
-    provides = { name, configuration }: [ (flake.nixos-configuration { ${name} = configuration; }) ];
-  };
+import ../_platform/mount.nix arguments {
+  inherit (root.nixos) configuration;
+  output = flake.nixos-configuration;
 }
