@@ -6,7 +6,9 @@
 }:
 
 let
-  inherit (roots) host;
+  inherit (roots) flake host nixpkgs;
+
+  source = ../../tests/fixtures/nixpkgs;
 
   t = rhizome.types;
 
@@ -45,6 +47,19 @@ let
       );
 
   tree = members: rhizome.eval { name = "root"; } (local.instance { name = "ava"; } members);
+
+  # The flake's outputs, with `ava` on a package set of its own.
+  outputs =
+    members:
+    (rhizome.eval { name = "root"; } [
+      flake.unit
+
+      (nixpkgs.instance {
+        inherit source;
+        system = "x86_64-linux";
+      } [ (local.instance { name = "ava"; } members) ])
+    ]).collect
+      flake.output;
 in
 
 {
@@ -97,6 +112,69 @@ in
     expectedError = {
       type = "ThrownError";
       msg = "`rhizome/host:nixos.module` outside a `rhizome/host:scope` instance";
+    };
+  };
+
+  testUnitOffersTheMachineToTheFlake = {
+    expr =
+      let
+        machine =
+          (outputs [
+            (host.name "ava")
+            (host.nixos.module { services.openssh.enable = true; })
+            (nixpkgs.overlays (final: prev: { greeting = "hello"; }))
+            host.nixos.unit
+          ]).nixosConfigurations.ava;
+      in
+      {
+        inherit (machine) _type system;
+
+        modules = map (
+          module:
+          if module ? nixpkgs then
+            {
+              inherit (module.nixpkgs) hostPlatform;
+              inherit (module.nixpkgs.pkgs) greeting;
+            }
+          else
+            module.imports
+        ) machine.modules;
+      };
+
+    expected = {
+      _type = "configuration";
+      system = null;
+
+      modules = [
+        [ { services.openssh.enable = true; } ]
+        {
+          hostPlatform = "x86_64-linux";
+          greeting = "hello";
+        }
+      ];
+    };
+  };
+
+  testUnitNeedsAName = {
+    expr = (outputs [ host.nixos.unit ]).nixosConfigurations;
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "rhizome/host:nixos.unit: uses `rhizome/host:name`, which";
+    };
+  };
+
+  testConfigurationNeedsAPackageSet = {
+    expr =
+      (tree [
+        (host.name "ava")
+        host.nixos.unit
+      ]).collect
+        flake.nixos-configuration;
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "rhizome/nixpkgs:(source|system|pkgs)";
     };
   };
 

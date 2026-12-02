@@ -26,7 +26,7 @@ The rest of the library, by function.
 - [load](./reference/load.md): `rhizome.load`. Which files are loaded and skipped, how `default.nix` is treated, and publishing the result for other flakes.
 - [eval](./reference/eval.md): `rhizome.eval`, `collect`, `routes`, `rhizome.discard`. What is checked and when, and what may be collected.
 - [types](./reference/types.md): every validator, closed records and defaults, `fact.type`, `from` and `validate`.
-- [roots](./reference/roots.md): `roots.nixpkgs`, `roots.flake` and `roots.host`, the roots that ship with rhizome. Building a package set, stating a flake's outputs from components, and writing modules for a machine.
+- [roots](./reference/roots.md): `roots.nixpkgs`, `roots.flake`, `roots.host` and `roots.user`, the roots that ship with rhizome. Building a package set, stating a flake's outputs from components, and writing modules for a machine or a user on it.
 - [render](./reference/render.md): `rhizome.render`. Rendering routes as Graphviz, and choosing what is printed. The routes as a JSON file of tables.
 
 ## Guides

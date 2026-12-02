@@ -14,7 +14,7 @@ Shapes that recur when a configuration is built from components.
 - Have it hand out modules that say who wrote them: `combine = map ({ file, value }: lib.setDefaultModuleLocation file value)`. The module system's errors then name the component's file.
 - One component reads the collection and hands the modules over.
 - Components then state ordinary modules: `(host.nixos.module { services.openssh.enable = true; })`.
-- For NixOS that collection ships as `roots.host.nixos.module`. See [roots](../reference/roots.md).
+- For NixOS that collection ships as `roots.host.nixos.module`, and for Home Manager as `roots.user.home-manager.module`. See [roots](../reference/roots.md).
 - A component may add to several such collections. A concern that spans two module systems is still one component.
 
 ## Many products

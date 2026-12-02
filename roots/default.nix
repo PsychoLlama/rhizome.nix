@@ -6,13 +6,21 @@
 */
 let
   roots = {
-    host = rhizome.load { name = "rhizome/host"; } ./host { inherit lib; };
-
     nixpkgs = rhizome.load { name = "rhizome/nixpkgs"; } ./nixpkgs { inherit lib; };
 
     flake = rhizome.load { name = "rhizome/flake"; } ./flake {
       inherit lib;
       inherit (roots) nixpkgs;
+    };
+
+    host = rhizome.load { name = "rhizome/host"; } ./host {
+      inherit lib;
+      inherit (roots) nixpkgs flake;
+    };
+
+    user = rhizome.load { name = "rhizome/user"; } ./user {
+      inherit lib;
+      inherit (roots) host;
     };
   };
 in
