@@ -30,14 +30,12 @@ let
   outputs =
     members:
     (rhizome.eval { name = "root"; } [
-      flake.unit
-
       (nixpkgs.instance {
         source = ../../../tests/fixtures/nixpkgs;
         host-platform = "aarch64-darwin";
       } [ (local.instance { name = "ava"; } members) ])
     ]).collect
-      flake.output;
+      flake.outputs;
 in
 
 {
@@ -112,7 +110,7 @@ in
           host.darwin.mount.flake
         ]
       )).collect
-        flake.darwin-configuration;
+        flake.export.darwin-configurations;
 
     expectedError = {
       type = "ThrownError";

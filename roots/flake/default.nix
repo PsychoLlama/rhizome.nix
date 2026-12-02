@@ -1,23 +1,25 @@
 /**
-  A flake's outputs, stated by components. Whoever calls `eval` collects
-  `output` and returns it from `outputs`.
+  A flake, as components see it: `inputs` to read, and `export` to state
+  what it returns. Whoever calls `eval` collects `outputs` and returns it
+  from the flake.
 */
 {
   lib,
   types,
-  self,
+  root,
   define,
   ...
 }:
 
 let
   t = types;
-  flake = self;
+  flake = root;
+  inherit (flake) export;
 
   /**
-    Merge attrsets stated in different files. Where several hold the same
+    Merge attrsets stated in different places. Where several hold the same
     name, `descend` says whether to merge what they hold there; if not,
-    the name was stated twice, which is an error naming the files.
+    the name was stated twice, which is an error naming the places.
 
     # Type
 
@@ -56,16 +58,15 @@ let
   groups = value: lib.isAttrs value && !lib.isDerivation value && !(value ? _type);
 
   /**
-    A collection of attrsets stated by name, bound for `path` in the
-    outputs.
+    Merges down to the first value only one statement holds.
 
     # Type
 
     ```
-    named :: [String] -> AttrSet -> Collection
+    nested :: [{ file, value :: AttrSet }] -> AttrSet
     ```
   */
-  named = path: definition: define.collection (definition // { combine = flake.lib.combine path; });
+  nested = merge (lib.all (entry: groups entry.value)) [ ];
 in
 
 {
@@ -82,6 +83,18 @@ in
       ```
     */
     combine = merge (_: false);
+
+    /**
+      The `combine` of `export.outputs`: statements merge down to the
+      first value only one of them holds.
+
+      # Type
+
+      ```
+      nested :: [{ file, value :: AttrSet }] -> AttrSet
+      ```
+    */
+    inherit nested;
   };
 
   /**
@@ -90,88 +103,61 @@ in
   inputs = define.fact { type = t.attrs; };
 
   /**
-    Anything a flake returns: `{ checks.x86_64-linux.lint = …; }`.
-    Statements merge down to the first value only one of them holds.
+    What the flake returns: everything stated under `export`, as one
+    attrset.
   */
-  output = define.collection {
-    type = t.attrs;
-    combine = merge (lib.all (entry: groups entry.value)) [ ];
-  };
-
-  /**
-    `overlays`, by name.
-  */
-  overlay = named [ "overlays" ] { type = t.attrs-of t.function; };
-
-  /**
-    `nixosConfigurations`, by name.
-  */
-  nixos-configuration = named [ "nixosConfigurations" ] { type = t.attrs-of t.attrs; };
-
-  /**
-    `darwinConfigurations`, by name.
-  */
-  darwin-configuration = named [ "darwinConfigurations" ] { type = t.attrs-of t.attrs; };
-
-  /**
-    `homeConfigurations`, by name.
-  */
-  home-configuration = named [ "homeConfigurations" ] { type = t.attrs-of t.attrs; };
-
-  /**
-    `rhizome.roots`, by name: what `rhizome.load` returned, for other
-    flakes to build on.
-  */
-  root = named [ "rhizome" "roots" ] { type = t.attrs-of t.attrs; };
-
-  /**
-    `rhizome.evaluations`, by name: what `rhizome.eval` returned, for
-    tools that query or draw a composition.
-  */
-  evaluation = named [ "rhizome" "evaluations" ] { type = t.attrs-of t.attrs; };
-
-  /**
-    `templates`, by name.
-  */
-  template = named [ "templates" ] {
-    type = t.attrs-of {
-      description = t.str;
-      path = t.path;
-    };
-  };
-
-  /**
-    Offers what no system owns.
-  */
-  unit = define.component {
+  outputs = define.derived {
     uses = {
-      nixos-configurations = flake.nixos-configuration;
-      darwin-configurations = flake.darwin-configuration;
-      home-configurations = flake.home-configuration;
-      overlays = flake.overlay;
-      roots = flake.root;
-      evaluations = flake.evaluation;
-      templates = flake.template;
+      inherit (export)
+        outputs
+        overlays
+        templates
+        nixos-modules
+        darwin-modules
+        home-modules
+        nixos-configurations
+        darwin-configurations
+        home-configurations
+        ;
+
+      inherit (export.rhizome) roots evaluations;
     };
 
-    provides =
+    value =
       {
+        outputs,
+        overlays,
+        templates,
+        nixos-modules,
+        darwin-modules,
+        home-modules,
         nixos-configurations,
         darwin-configurations,
         home-configurations,
-        overlays,
         roots,
         evaluations,
-        templates,
       }:
-      [
-        (flake.output {
-          nixosConfigurations = nixos-configurations;
-          darwinConfigurations = darwin-configurations;
-          homeConfigurations = home-configurations;
-          rhizome = { inherit roots evaluations; };
-          inherit overlays templates;
-        })
+      let
+        # A statement of `export.outputs` may land where a collection
+        # does. The error then names the two collections, as the files
+        # were lost when each was combined.
+        from = name: value: {
+          file = "`flake.export.${name}`";
+          inherit value;
+        };
+      in
+      nested [
+        (from "outputs" outputs)
+        (from "overlays" { inherit overlays; })
+        (from "templates" { inherit templates; })
+        (from "nixos-modules" { nixosModules = nixos-modules; })
+        (from "darwin-modules" { darwinModules = darwin-modules; })
+        (from "home-modules" { homeModules = home-modules; })
+        (from "nixos-configurations" { nixosConfigurations = nixos-configurations; })
+        (from "darwin-configurations" { darwinConfigurations = darwin-configurations; })
+        (from "home-configurations" { homeConfigurations = home-configurations; })
+        (from "rhizome.roots" { rhizome.roots = roots; })
+        (from "rhizome.evaluations" { rhizome.evaluations = evaluations; })
       ];
   };
 }

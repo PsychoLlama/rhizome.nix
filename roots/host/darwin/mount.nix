@@ -22,6 +22,8 @@ in
       inherit (darwin) configuration;
     };
 
-    provides = { name, configuration }: [ (flake.darwin-configuration { ${name} = configuration; }) ];
+    provides = { name, configuration }: [
+      (flake.export.darwin-configurations { ${name} = configuration; })
+    ];
   };
 }

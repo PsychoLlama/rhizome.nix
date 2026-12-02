@@ -57,6 +57,8 @@ in
       inherit (home-manager) configuration;
     };
 
-    provides = { name, configuration }: [ (flake.home-configuration { ${name} = configuration; }) ];
+    provides = { name, configuration }: [
+      (flake.export.home-configurations { ${name} = configuration; })
+    ];
   };
 }

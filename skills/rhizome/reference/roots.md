@@ -99,7 +99,7 @@ instance = user.scope.instance (input: {
 
 ## flake
 
-A flake's outputs, stated by components. The flake evaluates one tree and returns `collect flake.output`.
+A flake, as components see it: `inputs` to read, and `export` to state what it returns. The flake evaluates one tree and returns `collect flake.outputs`.
 
 ```nix
 outputs = inputs:
@@ -113,44 +113,53 @@ outputs = inputs:
 
     tree = inputs.rhizome.lib.eval { name = "outputs"; } [
       (flake.inputs inputs)
-      (flake.root { inherit example; })
-      (flake.evaluation { outputs = tree; })
-      flake.unit
+      (flake.export.rhizome.roots { inherit example; })
+      (flake.export.rhizome.evaluations { outputs = tree; })
 
       (map (
         system:
-        flake.per-system.instance {
+        flake.system.instance {
           source = inputs.nixpkgs;
           inherit system;
         } [ example.packages.unit ]
       ) [ "x86_64-linux" "aarch64-darwin" ])
     ];
   in
-  tree.collect flake.output;
+  tree.collect flake.outputs;
 ```
 
-### Anywhere
+### Reading
 
-- `flake.output`: a collection of anything a flake returns, such as `{ checks.x86_64-linux.lint = …; }`. Statements merge. Use it for outputs with no collection of their own, such as `lib`.
 - `flake.inputs`: a fact holding the flake's `inputs`. State it at the top.
-- `flake.overlay`: `overlays`, by name: `(flake.overlay { default = final: prev: { … }; })`.
-- `flake.nixos-configuration`: `nixosConfigurations`, by name.
-- `flake.darwin-configuration`: `darwinConfigurations`, by name.
-- `flake.home-configuration`: `homeConfigurations`, by name.
-- `flake.template`: `templates`, by name, each `{ description; path; }`.
-- `flake.root`: `rhizome.roots`, by name. See [load](./load.md).
-- `flake.evaluation`: `rhizome.evaluations`, by name: what `rhizome.eval` returned, for tools that query or draw the composition. A tree may state itself. See [eval](./eval.md).
-- `flake.unit`: reads those seven and states them as `flake.output`. Include it once, at the top.
+- `flake.outputs`: a derived value, everything exported, as the attrset a flake returns. Nothing states it and nothing includes it. Every output with a collection is there, empty when nothing was exported.
 
-### Per system
+### Exporting
 
-- `flake.per-system.instance { source; system; } [ … ]`: one system of the flake. It is an instance of `nixpkgs.scope` with `system` as its `host-platform`, so everything under [nixpkgs](#nixpkgs) works inside it.
-- `flake.per-system.package`: `packages.<system>`, by name: `(flake.per-system.package { hello = pkgs.hello; })`.
-- `flake.per-system.dev-shell`: `devShells.<system>`, by name.
-- Any other per-system output is stated as `flake.output`, with the system read from `nixpkgs.host-platform`.
+Everything under `flake.export` is a collection to state. Each is one output, stated by name: `(flake.export.overlays { default = final: prev: { … }; })`.
+
+- `flake.export.overlays`: `overlays`.
+- `flake.export.templates`: `templates`, each `{ description; path; }`.
+- `flake.export.nixos-modules`, `darwin-modules`, `home-modules`: `nixosModules`, `darwinModules` and `homeModules`.
+- `flake.export.nixos-configurations`, `darwin-configurations`, `home-configurations`: `nixosConfigurations`, `darwinConfigurations` and `homeConfigurations`.
+- `flake.export.rhizome.roots`: `rhizome.roots`, what `rhizome.load` returned. See [load](./load.md).
+- `flake.export.rhizome.evaluations`: `rhizome.evaluations`, what `rhizome.eval` returned, for tools that query or draw the composition. A tree may state itself. See [eval](./eval.md).
+- `flake.export.outputs`: anything a flake returns, such as `{ lib.double = x: x * 2; }`. Statements merge. Use it for outputs with no collection of their own.
+
+### In a system
+
+- `flake.system.instance { source; system; } [ … ]`: one system of the flake. It is an instance of `nixpkgs.scope` with `system` as its `host-platform`, so everything under [nixpkgs](#nixpkgs) works inside it.
+- These are scoped to `nixpkgs.scope`. What is stated lands under the system it was stated in: `(flake.export.packages { hello = pkgs.hello; })` is `packages.<system>.hello`.
+- `flake.export.packages`: `packages.<system>`.
+- `flake.export.dev-shells`: `devShells.<system>`.
+- `flake.export.checks`: `checks.<system>`.
+- `flake.export.apps`: `apps.<system>`, each `{ type = "app"; program; meta ? { }; }`.
+- `flake.export.legacy-packages`: `legacyPackages.<system>`. What is under a name may be a set of packages.
+- `flake.export.formatter`: `formatter.<system>`, one package and not a set of them: `(flake.export.formatter pkgs.nixfmt)`. At most once for a system.
+- `flake.system.unit`: reads those and exports them under the system. The instance includes it. Stating one in a package set that is not a system of the flake, such as a machine's, is an error: nothing there reads it.
 
 ### Rules
 
 - An output is stated once. Two statements of `packages.x86_64-linux.hello`, or of one overlay name, are an error naming both files.
-- Statements of `flake.output` merge down to the first derivation, typed value such as a NixOS configuration, or value that is not an attrset.
-- `flake.lib.combine path` is the `combine` for a by-name collection of your own, bound for `path` in the outputs.
+- Statements of `flake.export.outputs` merge down to the first derivation, typed value such as a NixOS configuration, or value that is not an attrset.
+- An output stated through `flake.export.outputs` and through its own collection is an error naming the two collections.
+- `flake.lib.combine path` is the `combine` for a by-name collection of your own, bound for `path` in the outputs. Have a component read it and state the result as `flake.export.outputs`.

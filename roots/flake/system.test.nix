@@ -1,0 +1,171 @@
+{ rhizome, roots, ... }:
+
+let
+  inherit (roots) flake nixpkgs;
+  inherit (flake) export;
+
+  source = ../../tests/fixtures/nixpkgs;
+
+  local =
+    rhizome.module
+      {
+        name = "test";
+        root = /test;
+        path = /test/default.nix;
+      }
+      (
+        define: self: {
+          # Exports one of everything, made from the system's set.
+          builder = define.component {
+            uses.pkgs = nixpkgs.pkgs;
+
+            provides =
+              { pkgs }:
+              [
+                (export.packages { hello = "/nix/store/hello-${pkgs.system}"; })
+                (export.dev-shells { default = "/nix/store/shell-${pkgs.system}"; })
+                (export.checks { lint = "/nix/store/lint-${pkgs.system}"; })
+                (export.legacy-packages { python.requests = "/nix/store/requests-${pkgs.system}"; })
+                (export.formatter "/nix/store/fmt-${pkgs.system}")
+                (export.apps {
+                  hello = {
+                    type = "app";
+                    program = "/nix/store/hello-${pkgs.system}/bin/hello";
+                  };
+                })
+              ];
+          };
+        }
+      );
+
+  system =
+    name:
+    flake.system.instance {
+      inherit source;
+      system = name;
+    };
+
+  # Something in a package set must read it.
+  unused = rhizome.discard nixpkgs.pkgs;
+
+  outputs = tree: (rhizome.eval { name = "root"; } tree).collect flake.outputs;
+
+  failure = msg: {
+    type = "ThrownError";
+    inherit msg;
+  };
+in
+
+{
+  testEachSystemExportsItsOwn = {
+    expr =
+      let
+        result = outputs [
+          (system "x86_64-linux" [ local.builder ])
+          (system "aarch64-darwin" [ local.builder ])
+        ];
+      in
+      {
+        inherit (result)
+          packages
+          devShells
+          checks
+          legacyPackages
+          formatter
+          ;
+
+        apps = result.apps.x86_64-linux;
+      };
+
+    expected = {
+      packages = {
+        x86_64-linux.hello = "/nix/store/hello-x86_64-linux";
+        aarch64-darwin.hello = "/nix/store/hello-aarch64-darwin";
+      };
+      devShells = {
+        x86_64-linux.default = "/nix/store/shell-x86_64-linux";
+        aarch64-darwin.default = "/nix/store/shell-aarch64-darwin";
+      };
+      checks = {
+        x86_64-linux.lint = "/nix/store/lint-x86_64-linux";
+        aarch64-darwin.lint = "/nix/store/lint-aarch64-darwin";
+      };
+      legacyPackages = {
+        x86_64-linux.python.requests = "/nix/store/requests-x86_64-linux";
+        aarch64-darwin.python.requests = "/nix/store/requests-aarch64-darwin";
+      };
+      formatter = {
+        x86_64-linux = "/nix/store/fmt-x86_64-linux";
+        aarch64-darwin = "/nix/store/fmt-aarch64-darwin";
+      };
+      apps.hello = {
+        type = "app";
+        program = "/nix/store/hello-x86_64-linux/bin/hello";
+        meta = { };
+      };
+    };
+  };
+
+  # A system that states no formatter has none, where the others are
+  # there and empty.
+  testSystemWithoutAFormatterHasNone = {
+    expr =
+      let
+        result = outputs [
+          (system "x86_64-linux" [
+            unused
+            (export.formatter "/nix/store/fmt")
+          ])
+          (system "aarch64-darwin" [ unused ])
+        ];
+      in
+      {
+        inherit (result) formatter packages;
+      };
+
+    expected = {
+      formatter.x86_64-linux = "/nix/store/fmt";
+      packages = {
+        x86_64-linux = { };
+        aarch64-darwin = { };
+      };
+    };
+  };
+
+  testPackageStatedTwiceFails = {
+    expr =
+      (outputs (
+        system "x86_64-linux" [
+          local.builder
+          (export.packages { hello = "/nix/store/other"; })
+        ]
+      )).packages.x86_64-linux;
+
+    expectedError = failure "rhizome: flake output `packages.hello` is stated more than once";
+  };
+
+  testFormatterStatedTwiceFails = {
+    expr =
+      (outputs (
+        system "x86_64-linux" [
+          unused
+          (export.formatter "/nix/store/one")
+          (export.formatter "/nix/store/two")
+        ]
+      )).formatter;
+
+    expectedError = failure "rhizome: flake output `formatter` is stated more than once";
+  };
+
+  # A package set that is not a system of the flake exports nothing.
+  testExportOutsideASystemFails = {
+    expr = outputs (
+      nixpkgs.instance {
+        inherit source;
+        host-platform = "x86_64-linux";
+      } [ (export.packages { hello = "/nix/store/hello"; }) ]
+    );
+
+    expectedError = failure "provides `rhizome/flake:export.packages`, which nothing in";
+  };
+}

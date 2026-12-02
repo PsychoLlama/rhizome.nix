@@ -7,8 +7,9 @@
 
 let
   inherit (roots) flake;
+  inherit (flake) export;
 
-  outputs = tree: (rhizome.eval { name = "root"; } tree).collect flake.output;
+  outputs = tree: (rhizome.eval { name = "root"; } tree).collect flake.outputs;
 
   failure = msg: {
     type = "ThrownError";
@@ -34,21 +35,20 @@ in
 
 {
   # A tree states what evaluating it returned, itself included.
-  testEvaluationIsOfferedByName = {
+  testEvaluationIsExportedByName = {
     expr =
       let
         tree = rhizome.eval { name = "root"; } [
-          flake.unit
-          (flake.overlay { first = final: prev: { }; })
-          (flake.evaluation { root = tree; })
+          (export.overlays { first = final: prev: { }; })
+          (export.rhizome.evaluations { root = tree; })
         ];
 
-        offered = (tree.collect flake.output).rhizome.evaluations;
+        exported = (tree.collect flake.outputs).rhizome.evaluations;
       in
       {
-        names = lib.attrNames offered;
-        result = lib.attrNames offered.root;
-        overlays = lib.attrNames (offered.root.collect flake.overlay);
+        names = lib.attrNames exported;
+        result = lib.attrNames exported.root;
+        overlays = lib.attrNames (exported.root.collect export.overlays);
       };
 
     expected = {
@@ -65,30 +65,32 @@ in
 
   testEvaluationIsStatedOnce = {
     expr = outputs [
-      flake.unit
-      (flake.evaluation { root = { }; })
-      (flake.evaluation { root = { }; })
+      (export.rhizome.evaluations { root = { }; })
+      (export.rhizome.evaluations { root = { }; })
     ];
 
     expectedError = failure "rhizome: flake output `rhizome.evaluations.root` is stated more than once";
   };
 
-  testComponentOffersWhatWasStatedByName = {
+  testOutputsHoldWhatWasExportedByName = {
     # Functions do not compare, so the overlays are told by name.
     expr = (result: result // { overlays = lib.attrNames result.overlays; }) (outputs [
-      flake.unit
-      (flake.overlay { first = final: prev: { }; })
-      (flake.nixos-configuration { web = machine "web"; })
-      (flake.nixos-configuration { db = machine "db"; })
-      (flake.darwin-configuration { mac = machine "mac"; })
-      (flake.home-configuration { ada = home "ada"; })
-      (flake.root { lab = { }; })
-      (flake.template {
+      (export.overlays { first = final: prev: { }; })
+      (export.nixos-configurations { web = machine "web"; })
+      (export.nixos-configurations { db = machine "db"; })
+      (export.darwin-configurations { mac = machine "mac"; })
+      (export.home-configurations { ada = home "ada"; })
+      (export.nixos-modules { ssh = ./ssh.nix; })
+      (export.darwin-modules { dock = { }; })
+      (export.home-modules { git = { }; })
+      (export.rhizome.roots { lab = { }; })
+      (export.templates {
         basic = {
           description = "A start";
           path = /templates/basic;
         };
       })
+      (export.outputs { lib.answer = 42; })
     ]);
 
     expected = {
@@ -99,6 +101,9 @@ in
       };
       darwinConfigurations.mac = machine "mac";
       homeConfigurations.ada = home "ada";
+      nixosModules.ssh = ./ssh.nix;
+      darwinModules.dock = { };
+      homeModules.git = { };
       rhizome = {
         roots.lab = { };
         evaluations = { };
@@ -107,16 +112,23 @@ in
         description = "A start";
         path = /templates/basic;
       };
+      lib.answer = 42;
     };
   };
 
   testOutputsMergeAcrossStatements = {
-    expr = outputs [
-      (flake.output { packages.x86_64-linux.one = package "one"; })
-      (flake.output { packages.x86_64-linux.two = package "two"; })
-      (flake.output { packages.aarch64-linux.one = package "one"; })
-      (flake.output { formatter.x86_64-linux = package "fmt"; })
-    ];
+    expr =
+      lib.getAttrs
+        [
+          "packages"
+          "formatter"
+        ]
+        (outputs [
+          (export.outputs { packages.x86_64-linux.one = package "one"; })
+          (export.outputs { packages.x86_64-linux.two = package "two"; })
+          (export.outputs { packages.aarch64-linux.one = package "one"; })
+          (export.outputs { formatter.x86_64-linux = package "fmt"; })
+        ]);
 
     expected = {
       packages = {
@@ -132,8 +144,8 @@ in
 
   testOutputStatedTwiceFails = {
     expr = outputs [
-      (flake.output { packages.x86_64-linux.one = package "one"; })
-      (flake.output { packages.x86_64-linux.one = package "one"; })
+      (export.outputs { packages.x86_64-linux.one = package "one"; })
+      (export.outputs { packages.x86_64-linux.one = package "one"; })
     ];
 
     expectedError = failure "rhizome: flake output `packages.x86_64-linux.one` is stated more than once, in ";
@@ -142,8 +154,8 @@ in
   # A configuration is an attrset, and still not something to merge into.
   testConfigurationStatedTwiceFails = {
     expr = outputs [
-      (flake.output { nixosConfigurations.web = machine "web"; })
-      (flake.output { nixosConfigurations.web = machine "web"; })
+      (export.outputs { nixosConfigurations.web = machine "web"; })
+      (export.outputs { nixosConfigurations.web = machine "web"; })
     ];
 
     expectedError = failure "rhizome: flake output `nixosConfigurations.web` is stated more than once";
@@ -151,11 +163,26 @@ in
 
   testNameStatedTwiceFails = {
     expr = outputs [
-      flake.unit
-      (flake.root { lab = { }; })
-      (flake.root { lab = { }; })
+      (export.rhizome.roots { lab = { }; })
+      (export.rhizome.roots { lab = { }; })
     ];
 
     expectedError = failure "rhizome: flake output `rhizome.roots.lab` is stated more than once";
+  };
+
+  # Each collection is combined alone, so the collections are what is named.
+  testNameStatedThroughTwoCollectionsFails = {
+    expr =
+      (outputs [
+        (export.outputs { nixosConfigurations.web = machine "web"; })
+        (export.nixos-configurations { web = machine "web"; })
+      ]).nixosConfigurations.web;
+
+    expectedError = failure "rhizome: flake output `nixosConfigurations.web` is stated more than once, in `flake.export.outputs` and `flake.export.nixos-configurations`";
+  };
+
+  testOutputsCannotBeStated = {
+    expr = outputs [ (flake.outputs { }) ];
+    expectedError = failure "rhizome";
   };
 }

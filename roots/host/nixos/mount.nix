@@ -22,6 +22,8 @@ in
       inherit (nixos) configuration;
     };
 
-    provides = { name, configuration }: [ (flake.nixos-configuration { ${name} = configuration; }) ];
+    provides = { name, configuration }: [
+      (flake.export.nixos-configurations { ${name} = configuration; })
+    ];
   };
 }

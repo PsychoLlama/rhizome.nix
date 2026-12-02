@@ -30,14 +30,12 @@ let
   outputs =
     members:
     (rhizome.eval { name = "root"; } [
-      flake.unit
-
       (nixpkgs.instance {
         source = ../../../tests/fixtures/nixpkgs;
         host-platform = "x86_64-linux";
       } [ (local.instance { name = "ava"; } members) ])
     ]).collect
-      flake.output;
+      flake.outputs;
 in
 
 {
@@ -112,7 +110,7 @@ in
           host.nixos.mount.flake
         ]
       )).collect
-        flake.nixos-configuration;
+        flake.export.nixos-configurations;
 
     expectedError = {
       type = "ThrownError";

@@ -89,14 +89,12 @@ let
     members:
     (
       (rhizome.eval { name = "root"; } [
-        flake.unit
-
         (nixpkgs.instance {
           source = ../../../tests/fixtures/nixpkgs;
           host-platform = "x86_64-linux";
         } ([ (nixpkgs.overlays (final: prev: { greeting = "hello"; })) ] ++ members))
       ]).collect
-        flake.output
+        flake.outputs
     ).homeConfigurations;
 in
 
