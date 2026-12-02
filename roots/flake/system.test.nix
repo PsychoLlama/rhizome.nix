@@ -31,7 +31,6 @@ let
                 (export.dev-shells { default = "/nix/store/shell-${pkgs.system}"; })
                 (export.checks { lint = "/nix/store/lint-${pkgs.system}"; })
                 (export.legacy-packages { python.requests = "/nix/store/requests-${pkgs.system}"; })
-                (export.formatter "/nix/store/fmt-${pkgs.system}")
                 (export.apps {
                   hello = {
                     type = "app";
@@ -76,7 +75,6 @@ in
           devShells
           checks
           legacyPackages
-          formatter
           ;
 
         apps = result.apps.x86_64-linux;
@@ -99,10 +97,6 @@ in
         x86_64-linux.python.requests = "/nix/store/requests-x86_64-linux";
         aarch64-darwin.python.requests = "/nix/store/requests-aarch64-darwin";
       };
-      formatter = {
-        x86_64-linux = "/nix/store/fmt-x86_64-linux";
-        aarch64-darwin = "/nix/store/fmt-aarch64-darwin";
-      };
       apps.hello = {
         type = "app";
         program = "/nix/store/hello-x86_64-linux/bin/hello";
@@ -116,7 +110,7 @@ in
     expr = outputs [
       (system "x86_64-linux" [
         unused
-        (export.formatter "/nix/store/fmt")
+        (export.checks { lint = "/nix/store/lint"; })
       ])
       (system "aarch64-darwin" [
         unused
@@ -125,7 +119,7 @@ in
     ];
 
     expected = {
-      formatter.x86_64-linux = "/nix/store/fmt";
+      checks.x86_64-linux.lint = "/nix/store/lint";
       packages.aarch64-darwin.hello = "/nix/store/hello";
     };
   };
@@ -163,19 +157,6 @@ in
       )).packages.x86_64-linux;
 
     expectedError = failure "rhizome: flake output `packages.hello` is stated more than once";
-  };
-
-  testFormatterStatedTwiceFails = {
-    expr =
-      (outputs (
-        system "x86_64-linux" [
-          unused
-          (export.formatter "/nix/store/one")
-          (export.formatter "/nix/store/two")
-        ]
-      )).formatter;
-
-    expectedError = failure "rhizome: flake output `formatter` is stated more than once";
   };
 
   # A package set that is not a system of the flake exports nothing.

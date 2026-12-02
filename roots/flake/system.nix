@@ -52,7 +52,6 @@ in
       checks = t.attrs;
       apps = t.attrs;
       legacy-packages = t.attrs;
-      formatter = t.list t.path;
     };
 
     combine =
@@ -80,7 +79,6 @@ in
         checks
         apps
         legacy-packages
-        formatter
         ;
     };
 

@@ -143,7 +143,7 @@ Everything under `flake.export` is a collection to state. Each is one output, st
 - `flake.export.nixos-configurations`, `darwin-configurations`, `home-configurations`: `nixosConfigurations`, `darwinConfigurations` and `homeConfigurations`.
 - `flake.export.rhizome.roots`: `rhizome.roots`, what `rhizome.load` returned. See [load](./load.md).
 - `flake.export.rhizome.evaluations`: `rhizome.evaluations`, what `rhizome.eval` returned, for tools that query or draw the composition. A tree may state itself. See [eval](./eval.md).
-- `flake.export.other`: an output with no collection of its own, by name: `{ lib.double = x: x * 2; }`. A name is stated once and whole: two statements of `lib` do not merge. An output several components add to wants a collection of your own.
+- `flake.export.other`: an output with no collection of its own, such as `lib` or `formatter`, by name: `{ lib.double = x: x * 2; }`. A name is stated once and whole: two statements of `lib` do not merge. An output several components add to wants a collection of your own.
 
 ### In a system
 
@@ -154,7 +154,6 @@ Everything under `flake.export` is a collection to state. Each is one output, st
 - `flake.export.checks`: `checks.<system>`.
 - `flake.export.apps`: `apps.<system>`, each `{ type = "app"; program; meta ? { }; }`.
 - `flake.export.legacy-packages`: `legacyPackages.<system>`. What is under a name may be a set of packages.
-- `flake.export.formatter`: `formatter.<system>`, one package and not a set of them: `(flake.export.formatter pkgs.nixfmt)`. At most once for a system.
 - `flake.system.unit`: reads those and hands them to `flake.outputs`, as `flake.system.exported`. The instance includes it. Stating one in a package set that is not a system of the flake, such as a machine's, is an error: nothing there reads it.
 - A system has one instance. Two of `x86_64-linux` are an error.
 - Naming what a system exports evaluates none of it, so long as the names do not depend on the package set. Write `{ hello = pkgs.hello; }`, not a set filtered by what its packages are.

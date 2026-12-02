@@ -51,7 +51,6 @@ let
     checks = "checks";
     apps = "apps";
     legacyPackages = "legacy-packages";
-    formatter = "formatter";
     overlays = "overlays";
     templates = "templates";
     nixosModules = "nixos-modules";
@@ -118,26 +117,6 @@ in
     may be a set of packages.
   */
   legacy-packages = system "legacyPackages" t.any;
-
-  /**
-    `formatter.<system>`: one package, stated at most once for a system.
-  */
-  formatter = define.collection {
-    scope = nixpkgs.scope;
-    type = t.path;
-
-    # A fact would say "at most once" by itself, but whether one was
-    # stated could then only be told by evaluating the package, for every
-    # system. The length of a list tells it for free.
-    combine =
-      entries:
-      if lib.length entries > 1 then
-        throw "rhizome: flake output `formatter` is stated more than once, in ${
-          lib.concatMapStringsSep " and " (entry: toString entry.file) entries
-        }"
-      else
-        map (entry: entry.value) entries;
-  };
 
   /**
     `overlays`.

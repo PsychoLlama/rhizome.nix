@@ -102,9 +102,6 @@ in
         checks = each "checks";
         apps = each "apps";
         legacyPackages = each "legacy-packages";
-        formatter = lib.mapAttrs (_: lib.head) (
-          lib.filterAttrs (_: stated: stated != [ ]) (lib.mapAttrs (_: exported: exported.formatter) systems)
-        );
 
         inherit overlays templates;
         nixosModules = nixos-modules;
