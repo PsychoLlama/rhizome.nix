@@ -43,7 +43,7 @@ let
 
   system =
     name:
-    flake.system.instance {
+    flake.per-system.instance {
       inherit source;
       system = name;
     };
@@ -133,7 +133,7 @@ in
     let
       unevaluated =
         name:
-        flake.system.instance {
+        flake.per-system.instance {
           source = ../../tests/fixtures/unevaluated;
           system = name;
         } [ local.builder ];

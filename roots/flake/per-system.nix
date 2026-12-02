@@ -15,7 +15,7 @@
 let
   t = types;
   flake = root;
-  system = self;
+  per-system = self;
   inherit (flake) export;
 in
 
@@ -36,7 +36,7 @@ in
       (nixpkgs.source input.source)
       (nixpkgs.host-platform input.system)
       nixpkgs.unit
-      system.unit
+      per-system.unit
     ];
   });
 
@@ -80,6 +80,6 @@ in
         ;
     };
 
-    provides = exported: [ (system.exported exported) ];
+    provides = exported: [ (per-system.exported exported) ];
   };
 }

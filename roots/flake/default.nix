@@ -74,7 +74,7 @@ in
         ;
 
       inherit (export.rhizome) roots evaluations;
-      systems = flake.system.exported;
+      systems = flake.per-system.exported;
     };
 
     value =

@@ -118,7 +118,7 @@ outputs = inputs:
 
       (map (
         system:
-        flake.system.instance {
+        flake.per-system.instance {
           source = inputs.nixpkgs;
           inherit system;
         } [ example.packages.unit ]
@@ -148,13 +148,13 @@ Everything under `flake.export` is a collection to state. Each is one output, st
 
 ### In a system
 
-- `flake.system.instance { source; system; } [ … ]`: one system of the flake. It is an instance of `nixpkgs.scope` with `system` as its `host-platform`, so everything under [nixpkgs](#nixpkgs) works inside it.
+- `flake.per-system.instance { source; system; } [ … ]`: one system of the flake. It is an instance of `nixpkgs.scope` with `system` as its `host-platform`, so everything under [nixpkgs](#nixpkgs) works inside it.
 - These are scoped to `nixpkgs.scope`. What is stated lands under the system it was stated in: `(flake.export.packages { hello = pkgs.hello; })` is `packages.<system>.hello`.
 - `flake.export.packages`: `packages.<system>`.
 - `flake.export.dev-shells`: `devShells.<system>`.
 - `flake.export.checks`: `checks.<system>`.
 - `flake.export.apps`: `apps.<system>`, each `{ type = "app"; program; meta ? { }; }`.
-- `flake.system.unit`: reads those and hands them to `flake.outputs`, as `flake.system.exported`. The instance includes it. Stating one in a package set that is not a system of the flake, such as a machine's, is an error: nothing there reads it.
+- `flake.per-system.unit`: reads those and hands them to `flake.outputs`, as `flake.per-system.exported`. The instance includes it. Stating one in a package set that is not a system of the flake, such as a machine's, is an error: nothing there reads it.
 - A system has one instance. Two of `x86_64-linux` are an error.
 - Naming what a system exports evaluates none of it, so long as the names do not depend on the package set. Write `{ hello = pkgs.hello; }`, not a set filtered by what its packages are.
 
