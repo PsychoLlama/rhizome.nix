@@ -48,4 +48,18 @@ in
         })
       ];
   };
+
+  /**
+    Offers the user's home as the flake's `homeConfigurations.<name>`.
+    Two users of one name, on different machines, are an error: give
+    each its own name there with a component of your own.
+  */
+  flake = define.component {
+    uses = {
+      inherit (root) name;
+      inherit (home-manager) configuration;
+    };
+
+    provides = { name, configuration }: [ (flake.home-configuration { ${name} = configuration; }) ];
+  };
 }

@@ -27,6 +27,9 @@ let
     _type = "configuration";
     inherit name;
   };
+
+  # Stands in for what Home Manager's `homeManagerConfiguration` returns.
+  home = name: { activationPackage = package name; };
 in
 
 {
@@ -37,6 +40,7 @@ in
       (flake.overlay { first = final: prev: { }; })
       (flake.nixos-configuration { web = machine "web"; })
       (flake.nixos-configuration { db = machine "db"; })
+      (flake.home-configuration { ada = home "ada"; })
       (flake.root { lab = { }; })
       (flake.template {
         basic = {
@@ -52,6 +56,7 @@ in
         web = machine "web";
         db = machine "db";
       };
+      homeConfigurations.ada = home "ada";
       rhizome.roots.lab = { };
       templates.basic = {
         description = "A start";

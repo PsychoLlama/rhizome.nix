@@ -109,6 +109,11 @@ in
   nixos-configuration = named [ "nixosConfigurations" ] { type = t.attrs-of t.attrs; };
 
   /**
+    `homeConfigurations`, by name.
+  */
+  home-configuration = named [ "homeConfigurations" ] { type = t.attrs-of t.attrs; };
+
+  /**
     `rhizome.roots`, by name: what `rhizome.load` returned, for other
     flakes to build on.
   */
@@ -130,6 +135,7 @@ in
   unit = define.component {
     uses = {
       nixos-configurations = flake.nixos-configuration;
+      home-configurations = flake.home-configuration;
       overlays = flake.overlay;
       roots = flake.root;
       templates = flake.template;
@@ -138,6 +144,7 @@ in
     provides =
       {
         nixos-configurations,
+        home-configurations,
         overlays,
         roots,
         templates,
@@ -145,6 +152,7 @@ in
       [
         (flake.output {
           nixosConfigurations = nixos-configurations;
+          homeConfigurations = home-configurations;
           rhizome = { inherit roots; };
           inherit overlays templates;
         })

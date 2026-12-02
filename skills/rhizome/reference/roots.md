@@ -79,8 +79,10 @@ instance = user.scope.instance (input: {
 - `user.home-manager.module`: a collection of Home Manager modules for the user, read like `host.nixos.module`. Something must read it.
 - `user.home-manager.mount.nixos`: hands the user's modules to their account on a NixOS machine, as a `host.nixos.module` importing Home Manager's `nixosModules.home-manager`. The user must be inside a `host.scope` instance. It reads `user.name`.
 - Home Manager is the flake input named `home-manager`, read from `flake.inputs`.
-- It sets nothing else. Options such as `home-manager.useGlobalPkgs` are a `host.nixos.module` of your own.
-- It is optional. For an input by another name, or anything else that runs Home Manager, read `user.home-manager.module` in a component of your own.
+- `user.home-manager.configuration`: a derived value, the user's home apart from any machine, evaluated by Home Manager's `lib.homeManagerConfiguration`. It is given `nixpkgs.pkgs`, so the user must be inside a `nixpkgs.scope` instance. What Home Manager must be told, such as `home.username`, is a module of your own.
+- `user.home-manager.mount.flake`: offers that as the flake's `homeConfigurations.<name>`, named by `user.name`. Two users of one name are an error.
+- The NixOS mount sets nothing else. Options such as `home-manager.useGlobalPkgs` are a `host.nixos.module` of your own.
+- All of these are optional. For an input by another name, a home named `<user>@<host>`, or anything else that runs Home Manager, read `user.home-manager.module` in a component of your own.
 
 ## flake
 
@@ -115,13 +117,14 @@ outputs = inputs:
 
 ### Anywhere
 
-- `flake.output`: a collection of anything a flake returns, such as `{ checks.x86_64-linux.lint = …; }`. Statements merge. Use it for outputs with no collection of their own, such as `homeConfigurations`.
+- `flake.output`: a collection of anything a flake returns, such as `{ checks.x86_64-linux.lint = …; }`. Statements merge. Use it for outputs with no collection of their own, such as `darwinConfigurations`.
 - `flake.inputs`: a fact holding the flake's `inputs`. State it at the top.
 - `flake.overlay`: `overlays`, by name: `(flake.overlay { default = final: prev: { … }; })`.
 - `flake.nixos-configuration`: `nixosConfigurations`, by name.
+- `flake.home-configuration`: `homeConfigurations`, by name.
 - `flake.template`: `templates`, by name, each `{ description; path; }`.
 - `flake.root`: `rhizome.roots`, by name. See [load](./load.md).
-- `flake.unit`: reads those four and states them as `flake.output`. Include it once, at the top.
+- `flake.unit`: reads those five and states them as `flake.output`. Include it once, at the top.
 
 ### Per system
 
