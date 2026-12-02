@@ -4,7 +4,6 @@
 {
   lib,
   types,
-  host,
   root,
   define,
   ...
@@ -15,17 +14,6 @@ let
 in
 
 {
-  /**
-    The Home Manager flake, where it is not the flake input named
-    `home-manager`. Stated for a machine.
-  */
-  source = define.fact {
-    scope = host.scope;
-    type = t.optional t.attrs;
-    default = null;
-    allow-unread = true;
-  };
-
   /**
     A Home Manager module for the user. Each is handed out naming the
     file of the component that stated it.

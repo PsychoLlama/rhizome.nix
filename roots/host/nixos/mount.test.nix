@@ -14,9 +14,6 @@ let
     };
   };
 
-  # Stands in for another nixpkgs flake, told apart by what it returns.
-  other.lib.nixosSystem = arguments: { _type = "other"; };
-
   local =
     rhizome.module
       {
@@ -59,7 +56,7 @@ in
             (host.name "ava")
             (host.nixos.module { services.openssh.enable = true; })
             (nixpkgs.overlays (final: prev: { greeting = "hello"; }))
-            host.nixos.install.flake
+            host.nixos.mount.flake
           ]).nixosConfigurations.ava;
       in
       {
@@ -91,11 +88,11 @@ in
   };
 
   testNameIsRequired = {
-    expr = (outputs [ host.nixos.install.flake ]).nixosConfigurations;
+    expr = (outputs [ host.nixos.mount.flake ]).nixosConfigurations;
 
     expectedError = {
       type = "ThrownError";
-      msg = "rhizome/host:nixos.install.flake: uses `rhizome/host:name`, which";
+      msg = "rhizome/host:nixos.mount.flake: uses `rhizome/host:name`, which";
     };
   };
 
@@ -103,7 +100,7 @@ in
     expr =
       (outputsFrom source.outPath [
         (host.name "ava")
-        host.nixos.install.flake
+        host.nixos.mount.flake
       ]).nixosConfigurations.ava;
 
     expectedError = {
@@ -117,7 +114,7 @@ in
       (rhizome.eval { name = "root"; } (
         local.instance { name = "ava"; } [
           (host.name "ava")
-          host.nixos.install.flake
+          host.nixos.mount.flake
         ]
       )).collect
         flake.nixos-configuration;
@@ -125,31 +122,6 @@ in
     expectedError = {
       type = "ThrownError";
       msg = "rhizome/nixpkgs:(source|host-platform|pkgs)";
-    };
-  };
-
-  testNixosComesFromItsOwnSourceWhenStated = {
-    expr =
-      (outputs [
-        (host.name "ava")
-        (host.nixos.source other)
-        host.nixos.install.flake
-      ]).nixosConfigurations.ava._type;
-
-    expected = "other";
-  };
-
-  testStatedSourceNeedsTheNixpkgsFlake = {
-    expr =
-      (outputs [
-        (host.name "ava")
-        (host.nixos.source { })
-        host.nixos.install.flake
-      ]).nixosConfigurations.ava;
-
-    expectedError = {
-      type = "ThrownError";
-      msg = "`rhizome/host:nixos.source` is an attrset without it. State the flake input there: `inputs.nixpkgs`";
     };
   };
 }

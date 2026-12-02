@@ -12,7 +12,7 @@ let
 
   # Stands in for the Home Manager flake: the options a user's modules
   # are handed to, with nothing behind them.
-  source.nixosModules.home-manager =
+  home-manager.nixosModules.home-manager =
     { lib, ... }:
     {
       options.home-manager = {
@@ -48,10 +48,9 @@ let
         }
       );
 
-  # What Home Manager is handed on a machine holding `members`.
-  handed = handedWith { };
-
-  handedWith =
+  # What Home Manager is handed on a machine holding `members`, in a
+  # flake with these `inputs`.
+  handed =
     inputs: members:
     lib.head (
       (rhizome.eval { name = "root"; } [
@@ -65,17 +64,15 @@ in
 {
   testEachUserIsHandedTheirModules = {
     expr =
-      (handed [
-        (user.home-manager.source source)
-
+      (handed { inherit home-manager; } [
         (local.user { name = "ada"; } [
           (user.home-manager.module { greeting = "hello"; })
-          user.home-manager.install.nixos
+          user.home-manager.mount.nixos
         ])
 
         (local.user { name = "bob"; } [
           (user.home-manager.module { greeting = "hey"; })
-          user.home-manager.install.nixos
+          user.home-manager.mount.nixos
         ])
       ]).users;
 
@@ -96,8 +93,8 @@ in
     };
   };
 
-  testModulesMustBeHandedOver = {
-    expr = handed [
+  testModulesMustBeMounted = {
+    expr = handed { inherit home-manager; } [
       (local.user { name = "ada"; } [ (user.home-manager.module { }) ])
     ];
 
@@ -107,64 +104,23 @@ in
     };
   };
 
-  testSourceIsGuessedFromTheFlakeInputs = {
-    expr =
-      (handedWith { home-manager = source; } [
-        (local.user { name = "ada"; } [
-          (user.home-manager.module { greeting = "hello"; })
-          user.home-manager.install.nixos
-        ])
-      ]).users.ada.imports;
-
-    expected = [
-      {
-        _file = /test/default.nix;
-        imports = [ { greeting = "hello"; } ];
-      }
-    ];
-  };
-
-  testStatedSourceWinsOverTheFlakeInputs = {
-    expr =
-      (handedWith { home-manager = { }; } [
-        (user.home-manager.source source)
-        (local.user { name = "ada"; } [ user.home-manager.install.nixos ])
-      ]).users;
-
-    expected = {
-      ada.imports = [ ];
-    };
-  };
-
-  testInstallNeedsASource = {
-    expr = handed [ (local.user { name = "ada"; } [ user.home-manager.install.nixos ]) ];
+  testHomeManagerMustBeAFlakeInput = {
+    expr = handed { } [ (local.user { name = "ada"; } [ user.home-manager.mount.nixos ]) ];
 
     expectedError = {
       type = "ThrownError";
-      msg = "`rhizome/user:home-manager.install.nixos` needs the Home Manager flake, and `rhizome/flake:inputs` has no `home-manager`. State it: `.rhizome/user:home-manager.source inputs.<name>.`";
+      msg = "`rhizome/user:home-manager.mount.nixos` imports `home-manager.nixosModules.home-manager`, which `rhizome/flake:inputs` does not have. Name the Home Manager flake input `home-manager`";
     };
   };
 
-  testGuessedSourceMustBeTheFlake = {
-    expr = handedWith { home-manager = { }; } [
-      (local.user { name = "ada"; } [ user.home-manager.install.nixos ])
+  testInputMustBeTheHomeManagerFlake = {
+    expr = handed { home-manager = { }; } [
+      (local.user { name = "ada"; } [ user.home-manager.mount.nixos ])
     ];
 
     expectedError = {
       type = "ThrownError";
-      msg = "imports `nixosModules.home-manager`, which the `home-manager` in `rhizome/flake:inputs` does not have";
-    };
-  };
-
-  testStatedSourceMustBeTheFlake = {
-    expr = handed [
-      (user.home-manager.source { outPath = /home-manager; })
-      (local.user { name = "ada"; } [ user.home-manager.install.nixos ])
-    ];
-
-    expectedError = {
-      type = "ThrownError";
-      msg = "imports `nixosModules.home-manager`, which `rhizome/user:home-manager.source` does not have";
+      msg = "which `rhizome/flake:inputs` does not have";
     };
   };
 
@@ -172,6 +128,7 @@ in
     expr =
       (rhizome.eval { name = "root"; } (local.host { } [ (local.user { name = "ada"; } [ ]) ])).collect
         local.seen;
+
     expected = [ ];
   };
 }
