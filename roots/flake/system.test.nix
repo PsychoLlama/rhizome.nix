@@ -30,7 +30,6 @@ let
                 (export.packages { hello = "/nix/store/hello-${pkgs.system}"; })
                 (export.dev-shells { default = "/nix/store/shell-${pkgs.system}"; })
                 (export.checks { lint = "/nix/store/lint-${pkgs.system}"; })
-                (export.legacy-packages { python.requests = "/nix/store/requests-${pkgs.system}"; })
                 (export.apps {
                   hello = {
                     type = "app";
@@ -74,7 +73,6 @@ in
           packages
           devShells
           checks
-          legacyPackages
           ;
 
         apps = result.apps.x86_64-linux;
@@ -92,10 +90,6 @@ in
       checks = {
         x86_64-linux.lint = "/nix/store/lint-x86_64-linux";
         aarch64-darwin.lint = "/nix/store/lint-aarch64-darwin";
-      };
-      legacyPackages = {
-        x86_64-linux.python.requests = "/nix/store/requests-x86_64-linux";
-        aarch64-darwin.python.requests = "/nix/store/requests-aarch64-darwin";
       };
       apps.hello = {
         type = "app";

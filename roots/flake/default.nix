@@ -101,7 +101,6 @@ in
         devShells = each "dev-shells";
         checks = each "checks";
         apps = each "apps";
-        legacyPackages = each "legacy-packages";
 
         inherit overlays templates;
         nixosModules = nixos-modules;

@@ -51,7 +51,6 @@ in
       dev-shells = t.attrs;
       checks = t.attrs;
       apps = t.attrs;
-      legacy-packages = t.attrs;
     };
 
     combine =
@@ -78,7 +77,6 @@ in
         dev-shells
         checks
         apps
-        legacy-packages
         ;
     };
 

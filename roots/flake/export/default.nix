@@ -50,7 +50,6 @@ let
     devShells = "dev-shells";
     checks = "checks";
     apps = "apps";
-    legacyPackages = "legacy-packages";
     overlays = "overlays";
     templates = "templates";
     nixosModules = "nixos-modules";
@@ -111,12 +110,6 @@ in
     program = t.str;
     meta = t.default t.attrs { };
   };
-
-  /**
-    `legacyPackages.<system>`. Unlike `packages`, what is under a name
-    may be a set of packages.
-  */
-  legacy-packages = system "legacyPackages" t.any;
 
   /**
     `overlays`.

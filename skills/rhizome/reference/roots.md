@@ -153,7 +153,6 @@ Everything under `flake.export` is a collection to state. Each is one output, st
 - `flake.export.dev-shells`: `devShells.<system>`.
 - `flake.export.checks`: `checks.<system>`.
 - `flake.export.apps`: `apps.<system>`, each `{ type = "app"; program; meta ? { }; }`.
-- `flake.export.legacy-packages`: `legacyPackages.<system>`. What is under a name may be a set of packages.
 - `flake.system.unit`: reads those and hands them to `flake.outputs`, as `flake.system.exported`. The instance includes it. Stating one in a package set that is not a system of the flake, such as a machine's, is an error: nothing there reads it.
 - A system has one instance. Two of `x86_64-linux` are an error.
 - Naming what a system exports evaluates none of it, so long as the names do not depend on the package set. Write `{ hello = pkgs.hello; }`, not a set filtered by what its packages are.
