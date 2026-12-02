@@ -80,4 +80,43 @@ in
       ];
     };
   };
+
+  testNameIsRequired = {
+    expr = (outputs [ host.darwin.mount.flake ]).darwinConfigurations;
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "rhizome/host:darwin.mount.flake: uses `rhizome/host:name`, which";
+    };
+  };
+
+  testConfigurationNeedsABuilder = {
+    expr =
+      (outputs [
+        (host.name "ava")
+        host.darwin.mount.flake
+      ]).darwinConfigurations.ava;
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "uses `rhizome/host:darwin.builder`, which";
+    };
+  };
+
+  testConfigurationNeedsAPackageSet = {
+    expr =
+      (rhizome.eval { name = "root"; } (
+        local.instance { name = "ava"; } [
+          (host.name "ava")
+          (host.darwin.builder darwinSystem)
+          host.darwin.mount.flake
+        ]
+      )).collect
+        flake.darwin-configuration;
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "rhizome/nixpkgs:(host-platform|pkgs)";
+    };
+  };
 }

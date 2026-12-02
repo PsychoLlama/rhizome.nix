@@ -11,28 +11,6 @@
 
 let
   inherit (root) home-manager;
-
-  /**
-    A component that hands the user's modules to their account on a
-    machine, through Home Manager's module for its platform. `module`
-    is that platform's collection.
-
-    # Type
-
-    ```
-    onto :: Collection -> Component
-    ```
-  */
-  onto =
-    module:
-    define.component {
-      uses = {
-        inherit (root) name;
-        modules = home-manager.module;
-      };
-
-      provides = { name, modules }: [ (module { home-manager.users.${name}.imports = modules; }) ];
-    };
 in
 
 {
@@ -41,14 +19,32 @@ in
     user inside a `host.scope` instance whose modules import Home
     Manager's: `inputs.home-manager.nixosModules.home-manager`.
   */
-  nixos = onto host.nixos.module;
+  nixos = define.component {
+    uses = {
+      inherit (root) name;
+      modules = home-manager.module;
+    };
+
+    provides = { name, modules }: [
+      (host.nixos.module { home-manager.users.${name}.imports = modules; })
+    ];
+  };
 
   /**
     Hands the user's modules to their account on a Mac managed by
     nix-darwin. For a user inside a `host.scope` instance whose modules
     import Home Manager's: `inputs.home-manager.darwinModules.home-manager`.
   */
-  darwin = onto host.darwin.module;
+  darwin = define.component {
+    uses = {
+      inherit (root) name;
+      modules = home-manager.module;
+    };
+
+    provides = { name, modules }: [
+      (host.darwin.module { home-manager.users.${name}.imports = modules; })
+    ];
+  };
 
   /**
     Offers the user's home as the flake's `homeConfigurations.<name>`.
