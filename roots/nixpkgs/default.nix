@@ -46,6 +46,16 @@ in
   };
 
   /**
+    The platform the set is built on, where that is not the one it is built
+    for. Null when they are the same.
+  */
+  build-platform = define.fact {
+    scope = nixpkgs.scope;
+    type = t.optional t.str;
+    default = null;
+  };
+
+  /**
     Applied in the order stated.
   */
   overlays = define.collection {
@@ -54,7 +64,8 @@ in
   };
 
   /**
-    One package set, built for everything inside.
+    One package set, built for everything inside. Give `build-platform` to
+    cross compile.
   */
   instance = nixpkgs.scope.instance (input: {
     label = input.host-platform;
@@ -62,17 +73,19 @@ in
     type = {
       source = nixpkgs.source.type;
       host-platform = nixpkgs.host-platform.type;
+      build-platform = nixpkgs.build-platform.type;
     };
 
     includes = [
       (nixpkgs.source input.source)
       (nixpkgs.host-platform input.host-platform)
+      (nixpkgs.build-platform input.build-platform)
       nixpkgs.unit
     ];
   });
 
   /**
-    What a set here is imported with, apart from its source: the platform,
+    What a set here is imported with, apart from its source: the platforms,
     the overlays and the `config`. For a second set built to match, such
     as another channel: `import other options`.
   */
@@ -80,22 +93,56 @@ in
     scope = nixpkgs.scope;
 
     uses = {
-      inherit (nixpkgs) host-platform;
-      overlays = nixpkgs.overlays;
-      inherit (root.config) allow-unfree-packages;
+      inherit (nixpkgs) host-platform build-platform overlays;
+
+      inherit (root.config)
+        allow-unfree-packages
+        allow-unfree-predicates
+        permitted-insecure-packages
+        allow-broken
+        allow-unsupported-system
+        allow-aliases
+        cuda-support
+        rocm-support
+        ;
     };
 
     value =
       {
         host-platform,
+        build-platform,
         overlays,
         allow-unfree-packages,
+        allow-unfree-predicates,
+        permitted-insecure-packages,
+        allow-broken,
+        allow-unsupported-system,
+        allow-aliases,
+        cuda-support,
+        rocm-support,
       }:
+      let
+        cross = build-platform != null && build-platform != host-platform;
+      in
       {
-        system = host-platform;
+        localSystem = if cross then build-platform else host-platform;
         inherit overlays;
-        config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) allow-unfree-packages;
-      };
+
+        config = {
+          allowUnfreePredicate =
+            pkg:
+            lib.elem (lib.getName pkg) allow-unfree-packages
+            || lib.any (allowed: allowed pkg) allow-unfree-predicates;
+
+          permittedInsecurePackages = permitted-insecure-packages;
+          allowBroken = allow-broken;
+          allowUnsupportedSystem = allow-unsupported-system;
+          allowAliases = allow-aliases;
+          cudaSupport = cuda-support;
+          rocmSupport = rocm-support;
+        };
+      }
+      // lib.optionalAttrs cross { crossSystem = host-platform; };
   };
 
   /**

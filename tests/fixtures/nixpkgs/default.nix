@@ -3,14 +3,18 @@
   imported with, after its overlays.
 */
 {
-  system,
+  localSystem,
+  crossSystem ? localSystem,
   overlays,
   config,
 }:
 
 let
   base = {
-    inherit system;
+    inherit config;
+    system = crossSystem;
+    stdenv.buildPlatform.system = localSystem;
+    stdenv.hostPlatform.system = crossSystem;
     allows = name: config.allowUnfreePredicate { pname = name; };
   };
 in

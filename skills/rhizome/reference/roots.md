@@ -16,11 +16,16 @@ One package set, and what shapes it.
 
 - `nixpkgs.scope`: whatever owns one package set, such as a machine or one system of a flake.
 - `nixpkgs.instance { source; host-platform; } [ … ]`: builds one set for everything inside. `source` is a path or a flake input, and `host-platform` is what the set is built for, such as `x86_64-linux`.
+- It also takes `build-platform`, the platform the set is built on, to cross compile. Left out, the set is built on the platform it is for.
 - `nixpkgs.pkgs`: the set. Something inside must read it.
 - `nixpkgs.overlays`: a collection of overlays, applied in the order stated.
 - `nixpkgs.config.allow-unfree-packages`: a collection of names of unfree packages to allow.
-- `nixpkgs.source`, `nixpkgs.host-platform`: facts the instance states. Readable inside it.
-- `nixpkgs.options`: a derived value, `{ system, overlays, config }`: what the set is imported with, apart from its source. Build a second set to match with `import other options`, such as another channel.
+- `nixpkgs.config.allow-unfree-predicates`: a collection of functions from a package to whether it is allowed though unfree. One saying yes is enough.
+- `nixpkgs.config.permitted-insecure-packages`: a collection of insecure packages to permit, each by name and version, such as `openssl-1.1.1w`.
+- `nixpkgs.config.allow-broken`, `allow-unsupported-system`, `cuda-support`, `rocm-support`: facts, switches of `config` that are off unless stated. `(nixpkgs.config.cuda-support true)`.
+- `nixpkgs.config.allow-aliases`: the same, and on unless stated.
+- `nixpkgs.source`, `nixpkgs.host-platform`, `nixpkgs.build-platform`: facts the instance states. Readable inside it. `build-platform` is null when it was left out.
+- `nixpkgs.options`: a derived value, `{ localSystem, overlays, config }`, with `crossSystem` when cross compiling: what the set is imported with, apart from its source. Build a second set to match with `import other options`, such as another channel.
 - `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `host-platform`.
 - A component that adds an overlay or allows a package cannot also read `pkgs` or `options`: the set would depend on itself.
 
