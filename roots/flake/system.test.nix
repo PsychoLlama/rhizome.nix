@@ -111,30 +111,32 @@ in
     };
   };
 
-  # A system that states no formatter has none, where the others are
-  # there and empty.
-  testSystemWithoutAFormatterHasNone = {
-    expr =
-      let
-        result = outputs [
-          (system "x86_64-linux" [
-            unused
-            (export.formatter "/nix/store/fmt")
-          ])
-          (system "aarch64-darwin" [ unused ])
-        ];
-      in
-      {
-        inherit (result) formatter packages;
-      };
+  # A system is named under an output only where it exported to it.
+  testSystemIsLeftOutOfWhatItDidNotExport = {
+    expr = outputs [
+      (system "x86_64-linux" [
+        unused
+        (export.formatter "/nix/store/fmt")
+      ])
+      (system "aarch64-darwin" [
+        unused
+        (export.packages { hello = "/nix/store/hello"; })
+      ])
+    ];
 
     expected = {
       formatter.x86_64-linux = "/nix/store/fmt";
-      packages = {
-        x86_64-linux = { };
-        aarch64-darwin = { };
-      };
+      packages.aarch64-darwin.hello = "/nix/store/hello";
     };
+  };
+
+  testSystemWithTwoInstancesFails = {
+    expr = outputs [
+      (system "x86_64-linux" [ unused ])
+      (system "x86_64-linux" [ unused ])
+    ];
+
+    expectedError = failure "rhizome: flake system `x86_64-linux` has 2 instances";
   };
 
   # Naming what a system exports evaluates none of it.

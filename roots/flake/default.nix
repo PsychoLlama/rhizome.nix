@@ -16,57 +16,9 @@ let
   flake = root;
   inherit (flake) export;
 
-  /**
-    Merge attrsets stated in different places. Where several hold the same
-    name, `descend` says whether to merge what they hold there; if not,
-    the name was stated twice, which is an error naming the places.
-
-    # Type
-
-    ```
-    merge :: ([{ file, value }] -> Bool) -> [String] -> [{ file, value :: AttrSet }] -> AttrSet
-    ```
-  */
-  merge =
-    descend: path: entries:
-    lib.zipAttrsWith (
-      name: stated:
-      let
-        here = path ++ [ name ];
-      in
-      if lib.length stated == 1 then
-        (lib.head stated).value
-      else if descend stated then
-        merge descend here stated
-      else
-        throw "rhizome: flake output `${lib.showAttrPath here}` is stated more than once, in ${
-          lib.concatMapStringsSep " and " (entry: toString entry.file) stated
-        }"
-    ) (map (entry: lib.mapAttrs (_: value: entry // { inherit value; }) entry.value) entries);
-
-  /**
-    Whether a value only groups other outputs, as `packages` and
-    `packages.x86_64-linux` do. A derivation is an output, and so is
-    anything typed, such as a NixOS configuration.
-
-    # Type
-
-    ```
-    groups :: Any -> Bool
-    ```
-  */
-  groups = value: lib.isAttrs value && !lib.isDerivation value && !(value ? _type);
-
-  /**
-    Merges down to the first value only one statement holds.
-
-    # Type
-
-    ```
-    nested :: [{ file, value :: AttrSet }] -> AttrSet
-    ```
-  */
-  nested = merge (lib.all (entry: groups entry.value)) [ ];
+  # Told by its names, so that nothing it holds is evaluated.
+  empty = value: lib.attrNames value == [ ];
+  present = lib.filterAttrs (_: value: !empty value);
 in
 
 {
@@ -82,19 +34,19 @@ in
       combine :: [String] -> [{ file, value :: AttrSet }] -> AttrSet
       ```
     */
-    combine = merge (_: false);
-
-    /**
-      The `combine` of `export.outputs`: statements merge down to the
-      first value only one of them holds.
-
-      # Type
-
-      ```
-      nested :: [{ file, value :: AttrSet }] -> AttrSet
-      ```
-    */
-    inherit nested;
+    combine =
+      path: entries:
+      lib.zipAttrsWith (
+        name: stated:
+        if lib.length stated == 1 then
+          (lib.head stated).value
+        else
+          throw "rhizome: flake output `${
+            lib.showAttrPath (path ++ [ name ])
+          }` is stated more than once, in ${
+            lib.concatMapStringsSep " and " (entry: toString entry.file) stated
+          }"
+      ) (map (entry: lib.mapAttrs (_: value: entry // { inherit value; }) entry.value) entries);
   };
 
   /**
@@ -104,12 +56,12 @@ in
 
   /**
     What the flake returns: everything stated under `export`, as one
-    attrset.
+    attrset. An output nothing was exported to is left out.
   */
   outputs = define.derived {
     uses = {
       inherit (export)
-        outputs
+        other
         overlays
         templates
         nixos-modules
@@ -121,11 +73,12 @@ in
         ;
 
       inherit (export.rhizome) roots evaluations;
+      systems = flake.system.exported;
     };
 
     value =
       {
-        outputs,
+        other,
         overlays,
         templates,
         nixos-modules,
@@ -136,28 +89,33 @@ in
         home-configurations,
         roots,
         evaluations,
+        systems,
       }:
       let
-        # A statement of `export.outputs` may land where a collection
-        # does. The error then names the two collections, as the files
-        # were lost when each was combined.
-        from = name: value: {
-          file = "`flake.export.${name}`";
-          inherit value;
-        };
+        # One output across the systems, under the name of each that
+        # exported to it.
+        each = name: present (lib.mapAttrs (_: exported: exported.${name}) systems);
       in
-      nested [
-        (from "outputs" outputs)
-        (from "overlays" { inherit overlays; })
-        (from "templates" { inherit templates; })
-        (from "nixos-modules" { nixosModules = nixos-modules; })
-        (from "darwin-modules" { darwinModules = darwin-modules; })
-        (from "home-modules" { homeModules = home-modules; })
-        (from "nixos-configurations" { nixosConfigurations = nixos-configurations; })
-        (from "darwin-configurations" { darwinConfigurations = darwin-configurations; })
-        (from "home-configurations" { homeConfigurations = home-configurations; })
-        (from "rhizome.roots" { rhizome.roots = roots; })
-        (from "rhizome.evaluations" { rhizome.evaluations = evaluations; })
-      ];
+      present {
+        packages = each "packages";
+        devShells = each "dev-shells";
+        checks = each "checks";
+        apps = each "apps";
+        legacyPackages = each "legacy-packages";
+        formatter = lib.mapAttrs (_: lib.head) (
+          lib.filterAttrs (_: stated: stated != [ ]) (lib.mapAttrs (_: exported: exported.formatter) systems)
+        );
+
+        inherit overlays templates;
+        nixosModules = nixos-modules;
+        darwinModules = darwin-modules;
+        homeModules = home-modules;
+        nixosConfigurations = nixos-configurations;
+        darwinConfigurations = darwin-configurations;
+        homeConfigurations = home-configurations;
+        rhizome = present { inherit roots evaluations; };
+      }
+      # `export.other` refuses the names above, so nothing is replaced.
+      // other;
   };
 }

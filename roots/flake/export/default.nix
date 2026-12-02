@@ -42,17 +42,51 @@ let
       scope = nixpkgs.scope;
       type = t.attrs-of type;
     };
+
+  # The outputs that have a collection, and what it is called under
+  # `flake.export`.
+  own = {
+    packages = "packages";
+    devShells = "dev-shells";
+    checks = "checks";
+    apps = "apps";
+    legacyPackages = "legacy-packages";
+    formatter = "formatter";
+    overlays = "overlays";
+    templates = "templates";
+    nixosModules = "nixos-modules";
+    darwinModules = "darwin-modules";
+    homeModules = "home-modules";
+    nixosConfigurations = "nixos-configurations";
+    darwinConfigurations = "darwin-configurations";
+    homeConfigurations = "home-configurations";
+    rhizome = "rhizome";
+  };
 in
 
 {
   /**
-    Anything a flake returns: `{ lib.double = x: x * 2; }`. Statements
-    merge down to the first value only one of them holds. For outputs
-    with no collection of their own.
+    An output with no collection of its own, by name:
+    `{ lib.double = x: x * 2; }`. A name is stated once, and whole.
   */
-  outputs = define.collection {
+  other = define.collection {
     type = t.attrs;
-    combine = flake.lib.nested;
+
+    combine =
+      entries:
+      let
+        stated = flake.lib.combine [ ] entries;
+
+        # The first statement of a name that has a collection.
+        taken = lib.findFirst (
+          entry: lib.any (name: own ? ${name}) (lib.attrNames entry.value)
+        ) null entries;
+        name = lib.findFirst (name: own ? ${name}) null (lib.attrNames taken.value);
+      in
+      if taken == null then
+        stated
+      else
+        throw "rhizome: flake output `${name}` is stated as `flake.export.other`, in ${toString taken.file}. It has a collection of its own: `flake.export.${own.${name}}`";
   };
 
   /**

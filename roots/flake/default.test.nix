@@ -90,7 +90,7 @@ in
           path = /templates/basic;
         };
       })
-      (export.outputs { lib.answer = 42; })
+      (export.other { lib.answer = 42; })
     ]);
 
     expected = {
@@ -104,10 +104,7 @@ in
       nixosModules.ssh = ./ssh.nix;
       darwinModules.dock = { };
       homeModules.git = { };
-      rhizome = {
-        roots.lab = { };
-        evaluations = { };
-      };
+      rhizome.roots.lab = { };
       templates.basic = {
         description = "A start";
         path = /templates/basic;
@@ -116,49 +113,38 @@ in
     };
   };
 
-  testOutputsMergeAcrossStatements = {
-    expr =
-      lib.getAttrs
-        [
-          "packages"
-          "formatter"
-        ]
-        (outputs [
-          (export.outputs { packages.x86_64-linux.one = package "one"; })
-          (export.outputs { packages.x86_64-linux.two = package "two"; })
-          (export.outputs { packages.aarch64-linux.one = package "one"; })
-          (export.outputs { formatter.x86_64-linux = package "fmt"; })
-        ]);
+  # Nothing was exported, so the flake returns nothing.
+  testOutputNothingExportsToIsLeftOut = {
+    expr = outputs [ ];
+    expected = { };
+  };
+
+  testOtherOutputsAreStatedByName = {
+    expr = outputs [
+      (export.other { lib.answer = 42; })
+      (export.other { secrets.web = "key"; })
+    ];
 
     expected = {
-      packages = {
-        x86_64-linux = {
-          one = package "one";
-          two = package "two";
-        };
-        aarch64-linux.one = package "one";
-      };
-      formatter.x86_64-linux = package "fmt";
+      lib.answer = 42;
+      secrets.web = "key";
     };
   };
 
-  testOutputStatedTwiceFails = {
+  # A name is stated whole. Two statements do not merge under it.
+  testOtherOutputStatedTwiceFails = {
     expr = outputs [
-      (export.outputs { packages.x86_64-linux.one = package "one"; })
-      (export.outputs { packages.x86_64-linux.one = package "one"; })
+      (export.other { lib.one = 1; })
+      (export.other { lib.two = 2; })
     ];
 
-    expectedError = failure "rhizome: flake output `packages.x86_64-linux.one` is stated more than once, in ";
+    expectedError = failure "rhizome: flake output `lib` is stated more than once, in ";
   };
 
-  # A configuration is an attrset, and still not something to merge into.
-  testConfigurationStatedTwiceFails = {
-    expr = outputs [
-      (export.outputs { nixosConfigurations.web = machine "web"; })
-      (export.outputs { nixosConfigurations.web = machine "web"; })
-    ];
+  testOtherOutputWithACollectionFails = {
+    expr = outputs [ (export.other { nixosConfigurations.web = machine "web"; }) ];
 
-    expectedError = failure "rhizome: flake output `nixosConfigurations.web` is stated more than once";
+    expectedError = failure "rhizome: flake output `nixosConfigurations` is stated as `flake.export.other`, in .*It has a collection of its own: `flake.export.nixos-configurations`";
   };
 
   testNameStatedTwiceFails = {
@@ -168,17 +154,6 @@ in
     ];
 
     expectedError = failure "rhizome: flake output `rhizome.roots.lab` is stated more than once";
-  };
-
-  # Each collection is combined alone, so the collections are what is named.
-  testNameStatedThroughTwoCollectionsFails = {
-    expr =
-      (outputs [
-        (export.outputs { nixosConfigurations.web = machine "web"; })
-        (export.nixos-configurations { web = machine "web"; })
-      ]).nixosConfigurations.web;
-
-    expectedError = failure "rhizome: flake output `nixosConfigurations.web` is stated more than once, in `flake.export.outputs` and `flake.export.nixos-configurations`";
   };
 
   testOutputsCannotBeStated = {

@@ -131,7 +131,7 @@ outputs = inputs:
 ### Reading
 
 - `flake.inputs`: a fact holding the flake's `inputs`. State it at the top.
-- `flake.outputs`: a derived value, everything exported, as the attrset a flake returns. Nothing states it and nothing includes it. Every output with a collection is there, empty when nothing was exported.
+- `flake.outputs`: a derived value, everything exported, as the attrset a flake returns. Nothing states it and nothing includes it. An output nothing was exported to is left out.
 
 ### Exporting
 
@@ -143,7 +143,7 @@ Everything under `flake.export` is a collection to state. Each is one output, st
 - `flake.export.nixos-configurations`, `darwin-configurations`, `home-configurations`: `nixosConfigurations`, `darwinConfigurations` and `homeConfigurations`.
 - `flake.export.rhizome.roots`: `rhizome.roots`, what `rhizome.load` returned. See [load](./load.md).
 - `flake.export.rhizome.evaluations`: `rhizome.evaluations`, what `rhizome.eval` returned, for tools that query or draw the composition. A tree may state itself. See [eval](./eval.md).
-- `flake.export.outputs`: anything a flake returns, such as `{ lib.double = x: x * 2; }`. Statements merge. Use it for outputs with no collection of their own.
+- `flake.export.other`: an output with no collection of its own, by name: `{ lib.double = x: x * 2; }`. A name is stated once and whole: two statements of `lib` do not merge. An output several components add to wants a collection of your own.
 
 ### In a system
 
@@ -155,11 +155,12 @@ Everything under `flake.export` is a collection to state. Each is one output, st
 - `flake.export.apps`: `apps.<system>`, each `{ type = "app"; program; meta ? { }; }`.
 - `flake.export.legacy-packages`: `legacyPackages.<system>`. What is under a name may be a set of packages.
 - `flake.export.formatter`: `formatter.<system>`, one package and not a set of them: `(flake.export.formatter pkgs.nixfmt)`. At most once for a system.
-- `flake.system.unit`: reads those and exports them under the system. The instance includes it. Stating one in a package set that is not a system of the flake, such as a machine's, is an error: nothing there reads it.
+- `flake.system.unit`: reads those and hands them to `flake.outputs`, as `flake.system.exported`. The instance includes it. Stating one in a package set that is not a system of the flake, such as a machine's, is an error: nothing there reads it.
+- A system has one instance. Two of `x86_64-linux` are an error.
+- Naming what a system exports evaluates none of it, so long as the names do not depend on the package set. Write `{ hello = pkgs.hello; }`, not a set filtered by what its packages are.
 
 ### Rules
 
 - An output is stated once. Two statements of `packages.x86_64-linux.hello`, or of one overlay name, are an error naming both files.
-- Statements of `flake.export.outputs` merge down to the first derivation, typed value such as a NixOS configuration, or value that is not an attrset.
-- An output stated through `flake.export.outputs` and through its own collection is an error naming the two collections.
-- `flake.lib.combine path` is the `combine` for a by-name collection of your own, bound for `path` in the outputs. Have a component read it and state the result as `flake.export.outputs`.
+- `flake.export.other` refuses an output that has a collection, naming the file and the collection to use.
+- `flake.lib.combine path` is the `combine` for a by-name collection of your own, bound for `path` in the outputs. Have a component read it and state the result as `flake.export.other`.
