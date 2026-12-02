@@ -696,6 +696,24 @@ in
       expected = [ "root > test:shout[hey]" ];
     };
 
+  # A field is checked with the tree. What it holds is checked when it is
+  # used, and the error still names the node it was given to.
+  testInputIsCheckedInsideWhenUsed =
+    let
+      ports = component "ports" (input: {
+        type.rules = t.list { port = t.str; };
+        label = "ssh";
+        provides = [ (report (map (rule: rule.port) input.rules)) ];
+      });
+    in
+    {
+      expr = reports (ports {
+        rules = [ { port = 22; } ];
+      });
+
+      expectedError = failure "root > test:ports.ssh.: input: rules: .0.: port: expected str, got a int";
+    };
+
   # A label that reads a missing field does not hide that it is missing.
   testLabelDoesNotMaskMissingInput = {
     expr = reports (team { } [ ]);

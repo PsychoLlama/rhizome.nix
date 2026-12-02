@@ -1,4 +1,9 @@
-{ rhizome, roots, ... }:
+{
+  lib,
+  rhizome,
+  roots,
+  ...
+}:
 
 let
   inherit (roots) flake nixpkgs;
@@ -130,6 +135,20 @@ in
         aarch64-darwin = { };
       };
     };
+  };
+
+  # Naming what a system exports evaluates none of it.
+  testPackagesAreNamedWithoutBeingEvaluated = {
+    expr =
+      lib.attrNames
+        (outputs (
+          system "x86_64-linux" [
+            unused
+            (export.packages { hello = throw "evaluated"; })
+          ]
+        )).packages.x86_64-linux;
+
+    expected = [ "hello" ];
   };
 
   testPackageStatedTwiceFails = {

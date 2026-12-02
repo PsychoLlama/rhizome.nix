@@ -1,12 +1,18 @@
 /**
   Types are validators. They check a value and never merge it.
+
+  A check looks no deeper than the value itself. What a list, an attrset
+  or a record holds is checked when it is used, so a set of packages can
+  be typed without evaluating them.
 */
 { lib }:
 
 let
   /**
-    A type: a name for error messages, and a check. `fill` puts defaults
-    into a value that passed, and does nothing unless the type has some.
+    A type: a name for error messages, and a check of the value itself,
+    never of what it holds. `fill` takes where a value that passed was
+    found, and returns it with what it holds checked on use and defaults
+    put in. It does nothing unless the type holds others.
 
     # Type
 
@@ -17,7 +23,7 @@ let
   mk = name: check: {
     __type = name;
     inherit name check;
-    fill = lib.id;
+    fill = _: lib.id;
   };
 
   /**
@@ -32,8 +38,8 @@ let
   describe = value: if lib.isDerivation value then "a derivation" else "a ${lib.typeOf value}";
 
   /**
-    Why a value does not satisfy a type. A record points at the field at
-    fault instead of describing the whole record.
+    Why a value does not satisfy a type. A record names the field that
+    is unknown or missing instead of describing the whole record.
 
     # Type
 
@@ -88,8 +94,9 @@ rec {
   module = mk "module" (value: lib.isFunction value || lib.isAttrs value || lib.isPath value);
 
   /**
-    A value of one type or the other. Defaults are filled by the first
-    type the value satisfies.
+    A value of one type or the other: the first that the value itself
+    satisfies. What it holds is not looked at to choose, so of two lists,
+    or two types of attrset, the first is taken.
 
     # Type
 
@@ -105,12 +112,14 @@ rec {
     in
     mk "${first.name} or ${second.name}" (value: first.check value || second.check value)
     // {
-      fill = value: if first.check value then first.fill value else second.fill value;
+      fill =
+        context: value: if first.check value then first.fill context value else second.fill context value;
     };
 
   /**
-    A list whose every element is of one type. A plain attrset of types
-    stands in for a record, and its defaults are filled in each element.
+    A list whose every element is of one type, each checked when it is
+    used. A plain attrset of types stands in for a record, and its
+    defaults are filled in each element.
 
     # Type
 
@@ -123,26 +132,15 @@ rec {
     let
       type = from of;
     in
-    mk "list of ${type.name}" (value: lib.isList value && lib.all type.check value)
+    mk "list of ${type.name}" lib.isList
     // {
-      fill = map type.fill;
-
-      explain =
-        value:
-        let
-          wrong = lib.filter (index: !type.check (lib.elemAt value index)) (
-            lib.range 0 (lib.length value - 1)
-          );
-        in
-        if !lib.isList value then
-          "expected list of ${type.name}, got ${describe value}"
-        else
-          "[${toString (lib.head wrong)}]: ${explain type (lib.elemAt value (lib.head wrong))}";
+      fill = context: lib.imap0 (index: validate "${context}: [${toString index}]" type);
     };
 
   /**
-    An attrset whose every value is of one type. As with `list`, a plain
-    attrset of types stands in for a record.
+    An attrset whose every value is of one type, each checked when it
+    is used. As with `list`, a plain attrset of types stands in for a
+    record.
 
     # Type
 
@@ -155,24 +153,15 @@ rec {
     let
       type = from of;
     in
-    mk "attrs of ${type.name}" (value: lib.isAttrs value && lib.all type.check (lib.attrValues value))
+    mk "attrs of ${type.name}" lib.isAttrs
     // {
-      fill = lib.mapAttrs (_: type.fill);
-
-      explain =
-        value:
-        let
-          wrong = lib.filter (name: !type.check value.${name}) (lib.attrNames value);
-        in
-        if !lib.isAttrs value then
-          "expected attrs of ${type.name}, got ${describe value}"
-        else
-          "${lib.head wrong}: ${explain type value.${lib.head wrong}}";
+      fill = context: lib.mapAttrs (name: validate "${context}: ${name}" type);
     };
 
   /**
-    A closed record: every declared field must be present and valid, and
-    undeclared fields are rejected.
+    A closed record: every declared field must be present, and
+    undeclared fields are rejected. A field's value is checked when it is
+    used.
 
     # Type
 
@@ -189,9 +178,7 @@ rec {
     mk "record { ${toString names} }" (
       value:
       lib.isAttrs value
-      && lib.all (
-        name: if value ? ${name} then types.${name}.check value.${name} else types.${name} ? default
-      ) names
+      && lib.all (name: value ? ${name} || types.${name} ? default) names
       && lib.all (name: types ? ${name}) (lib.attrNames value)
     )
     // {
@@ -200,21 +187,21 @@ rec {
         let
           unknown = lib.filter (name: !(types ? ${name})) (lib.attrNames value);
           missing = lib.filter (name: !(value ? ${name}) && !(types.${name} ? default)) names;
-          wrong = lib.filter (name: value ? ${name} && !types.${name}.check value.${name}) names;
         in
         if !lib.isAttrs value then
           "expected record { ${toString names} }, got ${describe value}"
         else if unknown != [ ] then
           "unknown field `${lib.head unknown}`; expected one of: ${toString names}"
-        else if missing != [ ] then
-          "missing field `${lib.head missing}`"
         else
-          "${lib.head wrong}: ${explain types.${lib.head wrong} value.${lib.head wrong}}";
+          "missing field `${lib.head missing}`";
 
       # Fields left out take their defaults.
       fill =
-        value:
-        lib.mapAttrs (name: type: if value ? ${name} then type.fill value.${name} else type.default) types;
+        context: value:
+        lib.mapAttrs (
+          name: type:
+          if value ? ${name} then validate "${context}: ${name}" type value.${name} else type.default
+        ) types;
     };
 
   /**
@@ -253,7 +240,8 @@ rec {
 
   /**
     The value, with defaults filled in, or an error naming where it was
-    found and what was expected.
+    found and what was expected. What the value holds is checked when it
+    is used, and an error there names the way to it: `rules: [1]: port`.
 
     # Type
 
@@ -263,5 +251,8 @@ rec {
   */
   validate =
     context: type: value:
-    if type.check value then type.fill value else throw "rhizome: ${context}: ${explain type value}";
+    if type.check value then
+      type.fill context value
+    else
+      throw "rhizome: ${context}: ${explain type value}";
 }

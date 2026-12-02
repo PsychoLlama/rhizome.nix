@@ -36,4 +36,4 @@ port = define.collection { scope = host.scope; type = types.int; };
 
 - A value nothing reads is an error, unless `allow-unread` is set or a member discards it with `rhizome.discard fact`.
 - It is stated, or read, only inside an instance of its scope.
-- Payloads stay lazy. A value is type-checked when it is read.
+- Payloads stay lazy. A value is type-checked when it is read, and what it holds when that is used. See [types](../reference/types.md).

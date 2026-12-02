@@ -1,4 +1,4 @@
-{ rhizome, ... }:
+{ lib, rhizome, ... }:
 
 let
   t = rhizome.types;
@@ -82,12 +82,13 @@ in
     ];
   };
 
+  # A check looks at the value itself, never at what it holds.
   testContainers = {
     expr = [
       (check (t.list t.str) [ "a" ])
-      (check (t.list t.str) [ 1 ])
+      (check (t.list t.str) "a")
       (check (t.attrs-of t.int) { a = 1; })
-      (check (t.attrs-of t.int) { a = "1"; })
+      (check (t.attrs-of t.int) 1)
       (check (t.either t.str t.int) 1)
       (check (t.either t.str t.int) true)
     ];
@@ -100,6 +101,63 @@ in
       true
       false
     ];
+  };
+
+  testContainersCheckWhatIsUsed = {
+    expr =
+      let
+        packages = t.validate "here" (t.attrs-of t.str) {
+          used = "a";
+          unused = throw "evaluated";
+          wrong = 1;
+        };
+
+        list = t.validate "here" (t.list t.str) [
+          "a"
+          (throw "evaluated")
+        ];
+
+        record =
+          t.validate "here"
+            (t.from {
+              used = t.str;
+              unused = t.str;
+            })
+            {
+              used = "a";
+              unused = throw "evaluated";
+            };
+      in
+      {
+        names = lib.attrNames packages;
+        inherit (packages) used;
+        length = lib.length list;
+        first = lib.head list;
+        field = record.used;
+      };
+
+    expected = {
+      names = [
+        "unused"
+        "used"
+        "wrong"
+      ];
+      used = "a";
+      length = 2;
+      first = "a";
+      field = "a";
+    };
+  };
+
+  testContainersFailWhereTheyAreUsed = {
+    expr = (t.validate "here" (t.attrs-of t.str) { wrong = 1; }).wrong;
+    expectedError = failure "rhizome: here: wrong: expected str, got a int";
+  };
+
+  # What a value holds does not choose between two types.
+  testEitherTakesTheFirstOfTwoAlike = {
+    expr = t.validate "here" (t.either (t.list t.str) (t.list t.int)) [ 1 ];
+    expectedError = failure "rhizome: here: .0.: expected str, got a int";
   };
 
   # A plain attrset of types stands in for a record.

@@ -998,21 +998,35 @@ let
       raw = declarations node.name node.definition;
       declared = record where what raw;
 
-      # An error about the input names the trail, and the trail holds the
-      # label, which may read the input. So the input is first checked
-      # without a trail to name, and checked again only to report it.
-      quiet = builtins.tryEval (validate "input" (types.from (raw.type or { })) node.input);
-
-      input =
-        if quiet.success then
-          quiet.value
+      # What a record holds is checked when it is used. An input is
+      # written by hand where the node is used, so its fields are checked
+      # with the tree. What they hold in turn is still left until used.
+      shallow =
+        value:
+        if lib.isAttrs value then
+          lib.all (name: lib.seq value.${name} true) (lib.attrNames value)
         else
-          validate "${where}: input" (types.from (declared.type or { })) node.input;
+          true;
+
+      # An error about the input names the trail, and the trail holds the
+      # label, which may read the input. So the label reads an input
+      # checked without a trail to name, and everything else reads one
+      # that names it.
+      quiet = builtins.tryEval (
+        let
+          input = validate "input" (types.from (raw.type or { })) node.input;
+        in
+        lib.seq (shallow input) input
+      );
+
+      input = validate "${where}: input" (types.from (declared.type or { })) node.input;
 
       given = apply node.definition input;
 
       # A label that fails to evaluate must not mask the real error.
-      label = builtins.tryEval (if quiet.success then given.label or null else null);
+      label = builtins.tryEval (
+        if quiet.success then (apply node.definition quiet.value).label or null else null
+      );
 
       path = context.path ++ [
         {
@@ -1031,7 +1045,7 @@ let
         given
         ;
 
-      check = lib.seq input (
+      check = lib.seq (shallow input) (
         known where (
           fields
           ++ [

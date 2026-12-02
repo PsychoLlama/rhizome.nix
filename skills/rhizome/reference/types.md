@@ -13,7 +13,7 @@ Validators for what is stated and for the input of components, groups and instan
 
 - `t.list type`: a list whose every element is of one type.
 - `t.attrs-of type`: an attrset whose every value is of one type.
-- `t.either a b`: a value of one type or the other.
+- `t.either a b`: a value of one type or the other. The first that fits the value itself is taken, without looking inside: of two lists, or two types of attrset, always the first.
 - `t.default type value`: a record field that may be left out, and what it is then.
 - `t.optional type`: a value that may be null, and a record field that is null when left out.
 
@@ -21,6 +21,7 @@ Validators for what is stated and for the input of components, groups and instan
 
 - A plain attrset of types is a closed record: `{ name = t.str; port = t.int; }`.
 - A field the record does not declare is an error. So is a missing one, unless it has a `default`.
+- Which fields are there is checked at once. What each holds is checked when it is used.
 - Records nest, and `list` and `attrs-of` accept one directly: `t.list { host = t.str; port = t.int; }`.
 - Defaults are filled in when a value is validated, including inside lists and attrsets.
 
@@ -35,6 +36,13 @@ Validators for what is stated and for the input of components, groups and instan
 
 - `t.from type`: turns a plain attrset into a record type. Types pass through.
 - `t.validate context type value`: the value with defaults filled, or an error starting with `rhizome: ${context}:`. `type` must be a type, so wrap a plain record with `t.from`.
+
+## What is checked when
+
+- A check looks at the value itself and never at what it holds. `t.attrs-of t.path` checks that it was given an attrset.
+- What a list, an attrset or a record holds is checked when it is used. A set of packages is typed without evaluating one of them, and naming what is in it evaluates none.
+- A wrong value that nothing uses is never reported.
+- The fields of an input are the exception: they are checked with the tree, used or not. What they hold in turn is checked when used.
 
 ## Errors
 
