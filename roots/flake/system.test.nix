@@ -146,7 +146,8 @@ in
         (export.nixos-modules { ssh = throw "evaluated"; })
         (export.nixos-configurations { web = throw "evaluated"; })
         (export.rhizome.roots { lab = throw "evaluated"; })
-        (export.other { lib = throw "evaluated"; })
+        (export.library { double = throw "evaluated"; })
+        (export.outputs { hive = throw "evaluated"; })
       ];
 
       # The names down to a depth, and nothing of what is under them.
@@ -171,6 +172,7 @@ in
             nixosConfigurations
             ;
 
+          inherit (result) lib;
           inherit (result.rhizome) roots;
         };
       };
@@ -180,6 +182,7 @@ in
           "apps"
           "checks"
           "devShells"
+          "hive"
           "lib"
           "nixosConfigurations"
           "nixosModules"
@@ -216,6 +219,7 @@ in
           templates.basic = null;
           nixosModules.ssh = null;
           nixosConfigurations.web = null;
+          lib.double = null;
           roots.lab = null;
         };
       };

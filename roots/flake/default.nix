@@ -61,7 +61,8 @@ in
   outputs = define.derived {
     uses = {
       inherit (export)
-        other
+        outputs
+        library
         overlays
         templates
         nixos-modules
@@ -78,7 +79,8 @@ in
 
     value =
       {
-        other,
+        outputs,
+        library,
         overlays,
         templates,
         nixos-modules,
@@ -102,6 +104,7 @@ in
         checks = each "checks";
         apps = each "apps";
 
+        lib = library;
         inherit overlays templates;
         nixosModules = nixos-modules;
         darwinModules = darwin-modules;
@@ -111,7 +114,7 @@ in
         homeConfigurations = home-configurations;
         rhizome = present { inherit roots evaluations; };
       }
-      # `export.other` refuses the names above, so nothing is replaced.
-      // other;
+      # `export.outputs` refuses the names above, so nothing is replaced.
+      // outputs;
   };
 }

@@ -143,7 +143,8 @@ Everything under `flake.export` is a collection to state. Each is one output, st
 - `flake.export.nixos-configurations`, `darwin-configurations`, `home-configurations`: `nixosConfigurations`, `darwinConfigurations` and `homeConfigurations`.
 - `flake.export.rhizome.roots`: `rhizome.roots`, what `rhizome.load` returned. See [load](./load.md).
 - `flake.export.rhizome.evaluations`: `rhizome.evaluations`, what `rhizome.eval` returned, for tools that query or draw the composition. A tree may state itself. See [eval](./eval.md).
-- `flake.export.other`: an output with no collection of its own, such as `lib` or `formatter`, by name: `{ lib.double = x: x * 2; }`. A name is stated once and whole: two statements of `lib` do not merge. An output several components add to wants a collection of your own.
+- `flake.export.library`: `lib`, by name: `(flake.export.library { double = x: x * 2; })`. What is under a name is stated whole.
+- `flake.export.outputs`: an output with no collection of its own, such as `formatter`, by name: `{ formatter.x86_64-linux = …; }`. A name is stated once and whole: two statements of one output do not merge. An output several components add to wants a collection of your own.
 
 ### In a system
 
@@ -160,5 +161,5 @@ Everything under `flake.export` is a collection to state. Each is one output, st
 ### Rules
 
 - An output is stated once. Two statements of `packages.x86_64-linux.hello`, or of one overlay name, are an error naming both files.
-- `flake.export.other` refuses an output that has a collection, naming the file and the collection to use.
-- `flake.lib.combine path` is the `combine` for a by-name collection of your own, bound for `path` in the outputs. Have a component read it and state the result as `flake.export.other`.
+- `flake.export.outputs` refuses an output that has a collection, naming the file and the collection to use.
+- `flake.lib.combine path` is the `combine` for a by-name collection of your own, bound for `path` in the outputs. Have a component read it and state the result as `flake.export.outputs`.

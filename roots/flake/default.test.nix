@@ -90,7 +90,8 @@ in
           path = /templates/basic;
         };
       })
-      (export.other { lib.answer = 42; })
+      (export.library { answer = 42; })
+      (export.library { double = 2; })
     ]);
 
     expected = {
@@ -109,7 +110,10 @@ in
         description = "A start";
         path = /templates/basic;
       };
-      lib.answer = 42;
+      lib = {
+        answer = 42;
+        double = 2;
+      };
     };
   };
 
@@ -121,12 +125,12 @@ in
 
   testOtherOutputsAreStatedByName = {
     expr = outputs [
-      (export.other { lib.answer = 42; })
-      (export.other { secrets.web = "key"; })
+      (export.outputs { hive.web = "machine"; })
+      (export.outputs { secrets.web = "key"; })
     ];
 
     expected = {
-      lib.answer = 42;
+      hive.web = "machine";
       secrets.web = "key";
     };
   };
@@ -134,17 +138,26 @@ in
   # A name is stated whole. Two statements do not merge under it.
   testOtherOutputStatedTwiceFails = {
     expr = outputs [
-      (export.other { lib.one = 1; })
-      (export.other { lib.two = 2; })
+      (export.outputs { secrets.web = "key"; })
+      (export.outputs { secrets.db = "key"; })
     ];
 
-    expectedError = failure "rhizome: flake output `lib` is stated more than once, in ";
+    expectedError = failure "rhizome: flake output `secrets` is stated more than once, in ";
+  };
+
+  testLibNameStatedTwiceFails = {
+    expr = outputs [
+      (export.library { double = 1; })
+      (export.library { double = 2; })
+    ];
+
+    expectedError = failure "rhizome: flake output `lib.double` is stated more than once, in ";
   };
 
   testOtherOutputWithACollectionFails = {
-    expr = outputs [ (export.other { nixosConfigurations.web = machine "web"; }) ];
+    expr = outputs [ (export.outputs { nixosConfigurations.web = machine "web"; }) ];
 
-    expectedError = failure "rhizome: flake output `nixosConfigurations` is stated as `flake.export.other`, in .*It has a collection of its own: `flake.export.nixos-configurations`";
+    expectedError = failure "rhizome: flake output `nixosConfigurations` is stated as `flake.export.outputs`, in .*It has a collection of its own: `flake.export.nixos-configurations`";
   };
 
   testNameStatedTwiceFails = {

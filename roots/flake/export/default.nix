@@ -50,6 +50,7 @@ let
     devShells = "dev-shells";
     checks = "checks";
     apps = "apps";
+    lib = "library";
     overlays = "overlays";
     templates = "templates";
     nixosModules = "nixos-modules";
@@ -65,9 +66,9 @@ in
 {
   /**
     An output with no collection of its own, by name:
-    `{ lib.double = x: x * 2; }`. A name is stated once, and whole.
+    `{ formatter.x86_64-linux = …; }`. A name is stated once, and whole.
   */
-  other = define.collection {
+  outputs = define.collection {
     type = t.attrs;
 
     combine =
@@ -84,7 +85,7 @@ in
       if taken == null then
         stated
       else
-        throw "rhizome: flake output `${name}` is stated as `flake.export.other`, in ${toString taken.file}. It has a collection of its own: `flake.export.${own.${name}}`";
+        throw "rhizome: flake output `${name}` is stated as `flake.export.outputs`, in ${toString taken.file}. It has a collection of its own: `flake.export.${own.${name}}`";
   };
 
   /**
@@ -110,6 +111,13 @@ in
     program = t.str;
     meta = t.default t.attrs { };
   };
+
+  /**
+    `lib`, by name: `{ double = x: x * 2; }`. What is under a name is
+    stated whole. Not called `lib`, which in a module holds its own
+    functions.
+  */
+  library = named [ "lib" ] { type = t.attrs-of t.any; };
 
   /**
     `overlays`.
