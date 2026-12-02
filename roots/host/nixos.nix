@@ -37,14 +37,14 @@ in
 
     uses = {
       modules = nixos.module;
-      inherit (nixpkgs) source system pkgs;
+      inherit (nixpkgs) source host-platform pkgs;
     };
 
     value =
       {
         modules,
         source,
-        system,
+        host-platform,
         pkgs,
       }:
       let
@@ -60,7 +60,7 @@ in
           {
             nixpkgs = {
               inherit pkgs;
-              hostPlatform = system;
+              hostPlatform = host-platform;
             };
           }
         ];

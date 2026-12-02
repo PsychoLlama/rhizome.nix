@@ -33,7 +33,7 @@ let
     (rhizome.eval { name = "root"; } (
       nixpkgs.instance {
         inherit source;
-        system = "x86_64-linux";
+        host-platform = "x86_64-linux";
       } ([ (local read).reader ] ++ members)
     )).collect
       (local read).seen;
@@ -110,7 +110,7 @@ in
         nixpkgs.instance
           {
             inherit source;
-            system = "x86_64-linux";
+            host-platform = "x86_64-linux";
           }
           [
             (local (pkgs: pkgs.system)).reader
@@ -135,7 +135,7 @@ in
       (rhizome.eval { name = "root"; } (
         nixpkgs.instance {
           inherit source;
-          system = "x86_64-linux";
+          host-platform = "x86_64-linux";
         } [ ]
       )).routes;
 

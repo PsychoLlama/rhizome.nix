@@ -67,7 +67,7 @@ let
 
       (nixpkgs.instance {
         inherit source;
-        system = "x86_64-linux";
+        host-platform = "x86_64-linux";
       } [ (local.instance { name = "ava"; } members) ])
     ]).collect
       flake.output;
@@ -197,7 +197,7 @@ in
 
     expectedError = {
       type = "ThrownError";
-      msg = "rhizome/nixpkgs:(source|system|pkgs)";
+      msg = "rhizome/nixpkgs:(source|host-platform|pkgs)";
     };
   };
 

@@ -53,12 +53,12 @@ in
 
     type = {
       source = nixpkgs.source.type;
-      system = nixpkgs.system.type;
+      system = nixpkgs.host-platform.type;
     };
 
     includes = [
       (nixpkgs.source input.source)
-      (nixpkgs.system input.system)
+      (nixpkgs.host-platform input.system)
       nixpkgs.unit
       per-system.unit
     ];
@@ -69,7 +69,7 @@ in
   */
   unit = define.component {
     uses = {
-      system = nixpkgs.system;
+      system = nixpkgs.host-platform;
       packages = per-system.package;
       shells = per-system.dev-shell;
     };

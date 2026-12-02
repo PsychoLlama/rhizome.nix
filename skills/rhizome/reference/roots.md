@@ -15,13 +15,13 @@ inherit (inputs.rhizome.roots) flake host nixpkgs user;
 One package set, and what shapes it.
 
 - `nixpkgs.scope`: whatever owns one package set, such as a machine or one system of a flake.
-- `nixpkgs.instance { source; system; } [ … ]`: builds one set for everything inside. `source` is a path or a flake input.
+- `nixpkgs.instance { source; host-platform; } [ … ]`: builds one set for everything inside. `source` is a path or a flake input, and `host-platform` is what the set is built for, such as `x86_64-linux`.
 - `nixpkgs.pkgs`: the set. Something inside must read it.
 - `nixpkgs.overlays`: a collection of overlays, applied in the order stated.
 - `nixpkgs.config.allow-unfree-packages`: a collection of names of unfree packages to allow.
-- `nixpkgs.source`, `nixpkgs.system`: facts the instance states. Readable inside it.
+- `nixpkgs.source`, `nixpkgs.host-platform`: facts the instance states. Readable inside it.
 - `nixpkgs.options`: a derived value, `{ system, overlays, config }`: what the set is imported with, apart from its source. Build a second set to match with `import other options`, such as another channel.
-- `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `system`.
+- `nixpkgs.unit`: builds the set from those. The instance includes it. Include it directly only in an instance of your own that states `source` and `host-platform`.
 - A component that adds an overlay or allows a package cannot also read `pkgs` or `options`: the set would depend on itself.
 
 ## host
@@ -124,10 +124,10 @@ outputs = inputs:
 
 ### Per system
 
-- `flake.per-system.instance { source; system; } [ … ]`: one system of the flake. It is an instance of `nixpkgs.scope`, so everything under [nixpkgs](#nixpkgs) works inside it.
+- `flake.per-system.instance { source; system; } [ … ]`: one system of the flake. It is an instance of `nixpkgs.scope` with `system` as its `host-platform`, so everything under [nixpkgs](#nixpkgs) works inside it.
 - `flake.per-system.package`: `packages.<system>`, by name: `(flake.per-system.package { hello = pkgs.hello; })`.
 - `flake.per-system.dev-shell`: `devShells.<system>`, by name.
-- Any other per-system output is stated as `flake.output`, with the system read from `nixpkgs.system`.
+- Any other per-system output is stated as `flake.output`, with the system read from `nixpkgs.host-platform`.
 
 ### Rules
 

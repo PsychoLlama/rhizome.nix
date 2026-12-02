@@ -38,9 +38,9 @@ in
   };
 
   /**
-    The platform the set is built for: `x86_64-linux`.
+    The platform the set is built for and runs on: `x86_64-linux`.
   */
-  system = define.fact {
+  host-platform = define.fact {
     scope = nixpkgs.scope;
     type = t.str;
   };
@@ -57,22 +57,22 @@ in
     One package set, built for everything inside.
   */
   instance = nixpkgs.scope.instance (input: {
-    label = input.system;
+    label = input.host-platform;
 
     type = {
       source = nixpkgs.source.type;
-      system = nixpkgs.system.type;
+      host-platform = nixpkgs.host-platform.type;
     };
 
     includes = [
       (nixpkgs.source input.source)
-      (nixpkgs.system input.system)
+      (nixpkgs.host-platform input.host-platform)
       nixpkgs.unit
     ];
   });
 
   /**
-    What a set here is imported with, apart from its source: the system,
+    What a set here is imported with, apart from its source: the platform,
     the overlays and the `config`. For a second set built to match, such
     as another channel: `import other options`.
   */
@@ -80,26 +80,27 @@ in
     scope = nixpkgs.scope;
 
     uses = {
-      system = nixpkgs.system;
+      inherit (nixpkgs) host-platform;
       overlays = nixpkgs.overlays;
       inherit (root.config) allow-unfree-packages;
     };
 
     value =
       {
-        system,
+        host-platform,
         overlays,
         allow-unfree-packages,
       }:
       {
-        inherit system overlays;
+        system = host-platform;
+        inherit overlays;
         config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) allow-unfree-packages;
       };
   };
 
   /**
     Builds the set. Included by `instance`; include it directly only where
-    something else states `source` and `system`.
+    something else states `source` and `host-platform`.
   */
   unit = define.component {
     uses = {
