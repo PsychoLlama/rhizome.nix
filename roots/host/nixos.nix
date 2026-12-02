@@ -70,7 +70,7 @@ in
   /**
     Offers the machine as the flake's `nixosConfigurations.<name>`.
   */
-  unit = define.component {
+  export-to-flake = define.component {
     uses = {
       inherit (root) name;
       inherit (nixos) configuration;

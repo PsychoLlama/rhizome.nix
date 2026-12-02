@@ -126,7 +126,7 @@ in
     };
   };
 
-  testUnitOffersTheMachineToTheFlake = {
+  testMachineIsExportedToTheFlake = {
     expr =
       let
         machine =
@@ -134,7 +134,7 @@ in
             (host.name "ava")
             (host.nixos.module { services.openssh.enable = true; })
             (nixpkgs.overlays (final: prev: { greeting = "hello"; }))
-            host.nixos.unit
+            host.nixos.export-to-flake
           ]).nixosConfigurations.ava;
       in
       {
@@ -165,12 +165,12 @@ in
     };
   };
 
-  testUnitNeedsAName = {
-    expr = (outputs [ host.nixos.unit ]).nixosConfigurations;
+  testExportNeedsAName = {
+    expr = (outputs [ host.nixos.export-to-flake ]).nixosConfigurations;
 
     expectedError = {
       type = "ThrownError";
-      msg = "rhizome/host:nixos.unit: uses `rhizome/host:name`, which";
+      msg = "rhizome/host:nixos.export-to-flake: uses `rhizome/host:name`, which";
     };
   };
 
@@ -178,7 +178,7 @@ in
     expr =
       (outputsFrom source.outPath [
         (host.name "ava")
-        host.nixos.unit
+        host.nixos.export-to-flake
       ]).nixosConfigurations.ava;
 
     expectedError = {
@@ -191,7 +191,7 @@ in
     expr =
       (tree [
         (host.name "ava")
-        host.nixos.unit
+        host.nixos.export-to-flake
       ]).collect
         flake.nixos-configuration;
 

@@ -16,9 +16,6 @@ let
     { lib, ... }:
     {
       options.home-manager = {
-        useGlobalPkgs = lib.mkOption { type = lib.types.bool; };
-        useUserPackages = lib.mkOption { type = lib.types.bool; };
-
         # Each user's modules, as they were handed over.
         users = lib.mkOption { type = lib.types.attrsOf (lib.types.attrsOf lib.types.raw); };
       };
@@ -60,19 +57,19 @@ let
 in
 
 {
-  testUnitHandsEachUserTheirModules = {
+  testEachUserIsHandedTheirModules = {
     expr =
       (handed [
         (user.home-manager.source source)
 
         (local.user { name = "ada"; } [
           (user.home-manager.module { greeting = "hello"; })
-          user.home-manager.nixos
+          user.home-manager.install-on-nixos
         ])
 
         (local.user { name = "bob"; } [
           (user.home-manager.module { greeting = "hey"; })
-          user.home-manager.nixos
+          user.home-manager.install-on-nixos
         ])
       ]).users;
 
@@ -93,25 +90,6 @@ in
     };
   };
 
-  testMachinePackageSetIsUsedUnlessSaidOtherwise = {
-    expr =
-      let
-        home-manager = handed [
-          (user.home-manager.source source)
-          (host.nixos.module { home-manager.useUserPackages = false; })
-          (local.user { name = "ada"; } [ user.home-manager.nixos ])
-        ];
-      in
-      {
-        inherit (home-manager) useGlobalPkgs useUserPackages;
-      };
-
-    expected = {
-      useGlobalPkgs = true;
-      useUserPackages = false;
-    };
-  };
-
   testModulesMustBeHandedOver = {
     expr = handed [
       (local.user { name = "ada"; } [ (user.home-manager.module { }) ])
@@ -123,24 +101,24 @@ in
     };
   };
 
-  testUnitNeedsASource = {
-    expr = handed [ (local.user { name = "ada"; } [ user.home-manager.nixos ]) ];
+  testInstallNeedsASource = {
+    expr = handed [ (local.user { name = "ada"; } [ user.home-manager.install-on-nixos ]) ];
 
     expectedError = {
       type = "ThrownError";
-      msg = "rhizome/user:home-manager.nixos: uses `rhizome/user:home-manager.source`, which";
+      msg = "rhizome/user:home-manager.install-on-nixos: uses `rhizome/user:home-manager.source`, which";
     };
   };
 
   testSourceMustBeTheFlake = {
     expr = handed [
       (user.home-manager.source { outPath = /home-manager; })
-      (local.user { name = "ada"; } [ user.home-manager.nixos ])
+      (local.user { name = "ada"; } [ user.home-manager.install-on-nixos ])
     ];
 
     expectedError = {
       type = "ThrownError";
-      msg = "`rhizome/user:home-manager.nixos` imports `nixosModules.home-manager`, which `rhizome/user:home-manager.source` does not have";
+      msg = "`rhizome/user:home-manager.install-on-nixos` imports `nixosModules.home-manager`, which `rhizome/user:home-manager.source` does not have";
     };
   };
 
