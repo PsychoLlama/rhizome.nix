@@ -31,6 +31,22 @@ in
   };
 
   /**
+    Hands the user's modules to their account on a Mac managed by
+    nix-darwin. For a user inside a `host.scope` instance whose modules
+    import Home Manager's: `inputs.home-manager.darwinModules.home-manager`.
+  */
+  darwin = define.component {
+    uses = {
+      inherit (root) name;
+      modules = home-manager.module;
+    };
+
+    provides = { name, modules }: [
+      (host.darwin.module { home-manager.users.${name}.imports = modules; })
+    ];
+  };
+
+  /**
     Offers the user's home as the flake's `homeConfigurations.<name>`.
     Two users of one name, on different machines, are an error: give
     each its own name there with a component of your own.

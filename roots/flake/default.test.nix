@@ -40,6 +40,7 @@ in
       (flake.overlay { first = final: prev: { }; })
       (flake.nixos-configuration { web = machine "web"; })
       (flake.nixos-configuration { db = machine "db"; })
+      (flake.darwin-configuration { mac = machine "mac"; })
       (flake.home-configuration { ada = home "ada"; })
       (flake.root { lab = { }; })
       (flake.template {
@@ -56,6 +57,7 @@ in
         web = machine "web";
         db = machine "db";
       };
+      darwinConfigurations.mac = machine "mac";
       homeConfigurations.ada = home "ada";
       rhizome.roots.lab = { };
       templates.basic = {

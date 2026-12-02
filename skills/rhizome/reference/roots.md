@@ -56,6 +56,17 @@ instance = host.scope.instance (input: {
 - `host.nixos.mount.flake`: offers the configuration as the flake's `nixosConfigurations.<name>`. It reads `host.name`.
 - The last three are optional. Read `host.nixos.module` yourself to build the machine another way, such as for a deployment tool that takes modules.
 
+### nix-darwin
+
+The same, for a Mac.
+
+- `host.darwin.module`: a collection of nix-darwin modules for the machine.
+- `host.darwin.builder`: a fact, the function that evaluates it. State `inputs.nix-darwin.lib.darwinSystem`.
+- `host.darwin.configuration`: a derived value, what the builder returns. It is given `nixpkgs.pkgs`.
+- `host.darwin.mount.flake`: offers the configuration as the flake's `darwinConfigurations.<name>`.
+- A machine is one or the other by what its instance includes. A component that states a `host.nixos.module` on a Mac is an error: nothing there reads it.
+- A concern for both is a component per platform, each stating its own modules.
+
 ## user
 
 Someone with an account on a machine. Like `host`, it has no instance: define your own.
@@ -79,7 +90,8 @@ instance = user.scope.instance (input: {
 
 - `user.home-manager.module`: a collection of Home Manager modules for the user, read like `host.nixos.module`. Something must read it.
 - `user.home-manager.mount.nixos`: hands the user's modules to their account on a NixOS machine, as a `host.nixos.module` setting `home-manager.users.<name>`. The user must be inside a `host.scope` instance. It reads `user.name`.
-- It does not import Home Manager. State that for the machine: `(host.nixos.module inputs.home-manager.nixosModules.home-manager)`, with options such as `home-manager.useGlobalPkgs`.
+- `user.home-manager.mount.darwin`: the same on a Mac, as a `host.darwin.module`.
+- Neither imports Home Manager. State that for the machine: `(host.nixos.module inputs.home-manager.nixosModules.home-manager)`, or `darwinModules.home-manager` on a Mac, with options such as `home-manager.useGlobalPkgs`.
 - `user.home-manager.builder`: a fact, the function that evaluates a home apart from any machine. State `inputs.home-manager.lib.homeManagerConfiguration`.
 - `user.home-manager.configuration`: a derived value, what the builder returns for the user's modules. It is given `nixpkgs.pkgs`, so the user must be inside a `nixpkgs.scope` instance. What Home Manager must be told, such as `home.username`, is a module of your own.
 - `user.home-manager.mount.flake`: offers that as the flake's `homeConfigurations.<name>`, named by `user.name`. Two users of one name are an error.
@@ -118,14 +130,15 @@ outputs = inputs:
 
 ### Anywhere
 
-- `flake.output`: a collection of anything a flake returns, such as `{ checks.x86_64-linux.lint = …; }`. Statements merge. Use it for outputs with no collection of their own, such as `darwinConfigurations`.
+- `flake.output`: a collection of anything a flake returns, such as `{ checks.x86_64-linux.lint = …; }`. Statements merge. Use it for outputs with no collection of their own, such as `lib`.
 - `flake.inputs`: a fact holding the flake's `inputs`. State it at the top.
 - `flake.overlay`: `overlays`, by name: `(flake.overlay { default = final: prev: { … }; })`.
 - `flake.nixos-configuration`: `nixosConfigurations`, by name.
+- `flake.darwin-configuration`: `darwinConfigurations`, by name.
 - `flake.home-configuration`: `homeConfigurations`, by name.
 - `flake.template`: `templates`, by name, each `{ description; path; }`.
 - `flake.root`: `rhizome.roots`, by name. See [load](./load.md).
-- `flake.unit`: reads those five and states them as `flake.output`. Include it once, at the top.
+- `flake.unit`: reads those six and states them as `flake.output`. Include it once, at the top.
 
 ### Per system
 

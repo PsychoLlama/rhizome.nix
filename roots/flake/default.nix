@@ -109,6 +109,11 @@ in
   nixos-configuration = named [ "nixosConfigurations" ] { type = t.attrs-of t.attrs; };
 
   /**
+    `darwinConfigurations`, by name.
+  */
+  darwin-configuration = named [ "darwinConfigurations" ] { type = t.attrs-of t.attrs; };
+
+  /**
     `homeConfigurations`, by name.
   */
   home-configuration = named [ "homeConfigurations" ] { type = t.attrs-of t.attrs; };
@@ -135,6 +140,7 @@ in
   unit = define.component {
     uses = {
       nixos-configurations = flake.nixos-configuration;
+      darwin-configurations = flake.darwin-configuration;
       home-configurations = flake.home-configuration;
       overlays = flake.overlay;
       roots = flake.root;
@@ -144,6 +150,7 @@ in
     provides =
       {
         nixos-configurations,
+        darwin-configurations,
         home-configurations,
         overlays,
         roots,
@@ -152,6 +159,7 @@ in
       [
         (flake.output {
           nixosConfigurations = nixos-configurations;
+          darwinConfigurations = darwin-configurations;
           homeConfigurations = home-configurations;
           rhizome = { inherit roots; };
           inherit overlays templates;

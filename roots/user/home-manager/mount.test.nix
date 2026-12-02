@@ -22,8 +22,8 @@ let
     inherit (arguments.pkgs) greeting;
   };
 
-  # Stands in for Home Manager's NixOS module: the options a user's
-  # modules are handed to, with nothing behind them.
+  # Stands in for Home Manager's NixOS and nix-darwin modules: the
+  # options a user's modules are handed to, with nothing behind them.
   nixosModule =
     { lib, ... }:
     {
@@ -57,24 +57,32 @@ let
             uses.modules = host.nixos.module;
             provides = { modules }: [ (self.seen (lib.evalModules { inherit modules; }).config.home-manager) ];
           };
+
+          mac-builder = define.component {
+            uses.modules = host.darwin.module;
+            provides = { modules }: [ (self.seen (lib.evalModules { inherit modules; }).config.home-manager) ];
+          };
         }
       );
 
-  # What Home Manager is handed on a machine holding `members`.
-  handed =
-    members:
+  # What Home Manager is handed on a machine built by `builder` from
+  # `platform.module`, holding `members`.
+  handedOn =
+    platform: builder: members:
     lib.head (
       (rhizome.eval { name = "root"; } (
         local.host { } (
           [
-            local.builder
-            (host.nixos.module nixosModule)
+            builder
+            (platform.module nixosModule)
           ]
           ++ members
         )
       )).collect
         local.seen
     );
+
+  handed = handedOn host.nixos local.builder;
 
   # The flake's homes, with `members` on a package set of their own.
   homes =
@@ -174,6 +182,32 @@ in
           imports = [ { greeting = "hey"; } ];
         }
       ];
+    };
+  };
+
+  testUserOnAMacIsHandedTheirModules = {
+    expr =
+      (handedOn host.darwin local.mac-builder [
+        (local.user { name = "ada"; } [
+          (user.home-manager.module { greeting = "hello"; })
+          user.home-manager.mount.darwin
+        ])
+      ]).users;
+
+    expected.ada.imports = [
+      {
+        _file = /test/default.nix;
+        imports = [ { greeting = "hello"; } ];
+      }
+    ];
+  };
+
+  testMountMustMatchTheMachine = {
+    expr = handed [ (local.user { name = "ada"; } [ user.home-manager.mount.darwin ]) ];
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "provides `rhizome/host:darwin.module`, which nothing in root";
     };
   };
 
