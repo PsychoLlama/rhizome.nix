@@ -10,7 +10,7 @@ lab = rhizome.load { name = "lab"; } ./roots/lab { inherit inputs lib; };
 
 - `rhizome.load { name; } directory args`: returns the attrset, called a root.
 - `name` is required. It is what the root is called in errors and graphs: `lab:programs.git.unit`.
-- Every file is a function, called with `args` plus `define`, `self`, `root` and `types`. See [module](../concepts/module.md).
+- Every file is a function, called with `args` plus `define`, `self`, `root`, `module` and `types`. See [module](../concepts/module.md).
 
 ## Rules
 

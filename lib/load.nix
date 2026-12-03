@@ -15,6 +15,8 @@
   - `types`: `rhizome.types`, for typing input, facts and collections.
   - `root`: the whole root, so any file can reach any other.
   - `self`: what this file returns, with its definitions named.
+  - `module`: where this file is, as `{ namespace, root, path, file }`: the
+    address of its definitions, short of their names, and the file itself.
   - `define`: the builders: `define.scope`, `define.fact`,
     `define.collection`, `define.derived`, `define.component` and
     `define.group`.
@@ -66,25 +68,29 @@ lib.seq name (
 
     file =
       path:
-      rhizome.module
-        {
+      let
+        spec = {
           inherit name path;
           root = directory;
-        }
-        (
-          define: self:
-          import path (
-            args
-            // {
-              inherit (rhizome) types;
-              inherit
-                root
-                self
-                define
-                ;
-            }
-          )
-        );
+        };
+      in
+      rhizome.module spec (
+        define: self:
+        import path (
+          args
+          // {
+            inherit (rhizome) types;
+            inherit
+              root
+              self
+              define
+              ;
+            module = rhizome.locate spec // {
+              file = path;
+            };
+          }
+        )
+      );
 
     folder =
       path:

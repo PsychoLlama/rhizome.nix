@@ -1342,6 +1342,12 @@ in
 
         file = root.programs.greeter.hello.file == ../tests/fixtures/root/programs/greeter.nix;
 
+        # A file is told where it is: its definitions' address, short of a name.
+        module = root.programs.greeter.vars.module // {
+          namespace = root.programs.greeter.vars.module.namespace == toString ../tests/fixtures/root;
+          file = root.programs.greeter.vars.module.file == ../tests/fixtures/root/programs/greeter.nix;
+        };
+
         # Files receive the arguments, and reach each other through `root`.
         said = (rhizome.eval { name = "root"; } root.programs.greeter.unit).collect root.platform.said;
       };
@@ -1364,6 +1370,15 @@ in
         ];
         namespace = true;
         file = true;
+        module = {
+          namespace = true;
+          root = "fixture";
+          path = [
+            "programs"
+            "greeter"
+          ];
+          file = true;
+        };
         said = [ "hello" ];
       };
     };

@@ -1,6 +1,7 @@
 {
   root,
   self,
+  module,
   define,
   greeting,
   ...
@@ -11,6 +12,9 @@
 
   # A file reaches its own definitions through `self`.
   unit = define.group { includes = [ self.hello ]; };
+
+  # Where the file is, as it was told.
+  vars.module = module;
 
   lib.shout = text: "${text}!";
 }

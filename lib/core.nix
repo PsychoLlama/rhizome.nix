@@ -283,17 +283,7 @@ let
     }:
     exports:
     let
-      origin = {
-        namespace = toString root;
-        root =
-          if lib.isString name && name != "" then
-            name
-          else
-            throw "rhizome: a module's `name` is what its root is called, a string, got ${
-              if lib.isString name then "an empty one" else "a ${builtins.typeOf name}"
-            }";
-        path = segments root path;
-      };
+      origin = locate { inherit name root path; };
 
       builder =
         what: build: definition:
@@ -344,6 +334,34 @@ let
           value;
     in
     self;
+
+  /**
+    Where a module is: the address of its definitions, short of the
+    `name` each takes from its attribute. Takes what `module` takes.
+
+    # Type
+
+    ```
+    locate :: { name :: String, root :: Path, path :: Path } -> { namespace :: String, root :: String, path :: [String] }
+    ```
+  */
+  locate =
+    {
+      name,
+      root,
+      path,
+    }:
+    {
+      namespace = toString root;
+      root =
+        if lib.isString name && name != "" then
+          name
+        else
+          throw "rhizome: a module's `name` is what its root is called, a string, got ${
+            if lib.isString name then "an empty one" else "a ${builtins.typeOf name}"
+          }";
+      path = segments root path;
+    };
 
   /**
     Where a module sits under its root, as its names spell it:
@@ -1515,6 +1533,7 @@ in
   inherit
     discard
     eval
+    locate
     module
     ;
 }

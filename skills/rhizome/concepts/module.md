@@ -20,6 +20,7 @@ A module is a file of definitions: a function that returns an attrset of them. `
 - `define`: the builders. `define.scope`, `define.fact`, `define.collection`, `define.derived`, `define.component`, `define.group`.
 - `self`: what this file returns, with its definitions named.
 - `root`: the whole root, as `load` returns it. Any file reaches any other through it, and itself too: `root.programs.git` is `self`.
+- `module`: where this file is, as `{ namespace, root, path, file }`. `namespace` is the directory loaded, as a string, `root` the root's name, `path` the file's place under it as a list, `[ "programs" "git" ]`, and `file` the file itself.
 - `types`: the validators. See [types](../reference/types.md).
 - Whatever `load` was given, such as `lib` and `inputs`. The library itself is passed only if `load` is given it.
 
@@ -41,3 +42,4 @@ A module is a file of definitions: a function that returns an attrset of them. `
 
 - `rhizome.module { name; root; path; } (define: self: { … })` makes a module in place. `name` is what the root is called, `root` the directory it belongs to and `path` its file under that. Both are paths, and neither has to exist. Tests use it.
 - Every definition carries the `file` it was written in: the module's `path`.
+- `rhizome.locate { name; root; path; }` is where such a module is: the `{ namespace, root, path }` a file is given as `module`.
