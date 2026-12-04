@@ -33,7 +33,10 @@ in
   */
   source = define.fact {
     scope = nixpkgs.scope;
-    type = t.either t.path t.attrs;
+    type = t.one-of [
+      t.path
+      t.attrs
+    ];
   };
 
   /**

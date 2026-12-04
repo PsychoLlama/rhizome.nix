@@ -13,7 +13,8 @@ Validators for what is stated and for the input of components, groups and instan
 
 - `t.list type`: a list whose every element is of one type.
 - `t.attrs-of type`: an attrset whose every value is of one type.
-- `t.either a b`: a value of one type or the other. The first that fits the value itself is taken, without looking inside: of two lists, or two types of attrset, always the first.
+- `t.one-of [ a b ]`: a value of any one of the types. The first that fits the value itself is taken, without looking inside: of two lists, or two types of attrset, always the first.
+- `t.enum [ "tcp" "udp" ]`: one of the values listed, and nothing else. A wrong string is shown in the error.
 - `t.default type value`: a record field that may be left out, and what it is then.
 - `t.optional type`: a value that may be null, and a record field that is null when left out.
 

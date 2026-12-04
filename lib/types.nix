@@ -94,27 +94,55 @@ rec {
   module = mk "module" (value: lib.isFunction value || lib.isAttrs value || lib.isPath value);
 
   /**
-    A value of one type or the other: the first that the value itself
+    A value of any one of the types: the first that the value itself
     satisfies. What it holds is not looked at to choose, so of two lists,
     or two types of attrset, the first is taken.
 
     # Type
 
     ```
-    either :: Type | AttrSet -> Type | AttrSet -> Type
+    one-of :: [Type | AttrSet] -> Type
     ```
   */
-  either =
-    a: b:
+  one-of =
+    of:
     let
-      first = from a;
-      second = from b;
+      types = map from of;
     in
-    mk "${first.name} or ${second.name}" (value: first.check value || second.check value)
-    // {
-      fill =
-        context: value: if first.check value then first.fill context value else second.fill context value;
-    };
+    if types == [ ] then
+      throw "rhizome: types.one-of: expected at least one type, got an empty list"
+    else
+      mk (lib.concatMapStringsSep " or " (type: type.name) types) (
+        value: lib.any (type: type.check value) types
+      )
+      // {
+        fill = context: value: (lib.findFirst (type: type.check value) absent types).fill context value;
+      };
+
+  /**
+    One of the values listed, and nothing else. They are compared with
+    `==`, so list strings, numbers or booleans.
+
+    # Type
+
+    ```
+    enum :: [Any] -> Type
+    ```
+  */
+  enum =
+    values:
+    let
+      name = "one of ${lib.concatMapStringsSep ", " lib.toJSON values}";
+    in
+    if values == [ ] then
+      throw "rhizome: types.enum: expected at least one value, got an empty list"
+    else
+      mk name (value: lib.elem value values)
+      // {
+        # A string is shown, since a typo is the usual slip.
+        explain =
+          value: "expected ${name}, got ${if lib.isString value then lib.toJSON value else describe value}";
+      };
 
   /**
     A list whose every element is of one type, each checked when it is
@@ -225,7 +253,12 @@ rec {
     optional :: Type | AttrSet -> Type
     ```
   */
-  optional = type: default (either type null) absent;
+  optional =
+    type:
+    default (one-of [
+      type
+      null
+    ]) absent;
 
   /**
     Lets a plain attrset of types stand in for `record`.

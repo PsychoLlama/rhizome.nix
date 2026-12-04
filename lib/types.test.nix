@@ -67,7 +67,10 @@ in
       (check t.function (x: x))
       (check t.any null)
       (check t.null null)
-      (check (t.either t.str t.null) 1)
+      (check (t.one-of [
+        t.str
+        t.null
+      ]) 1)
     ];
 
     expected = [
@@ -89,8 +92,16 @@ in
       (check (t.list t.str) "a")
       (check (t.attrs-of t.int) { a = 1; })
       (check (t.attrs-of t.int) 1)
-      (check (t.either t.str t.int) 1)
-      (check (t.either t.str t.int) true)
+      (check (t.one-of [
+        t.str
+        t.int
+        t.bool
+      ]) 1)
+      (check (t.one-of [
+        t.str
+        t.int
+        t.bool
+      ]) true)
     ];
 
     expected = [
@@ -99,7 +110,7 @@ in
       true
       false
       true
-      false
+      true
     ];
   };
 
@@ -155,9 +166,76 @@ in
   };
 
   # What a value holds does not choose between two types.
-  testEitherTakesTheFirstOfTwoAlike = {
-    expr = t.validate "here" (t.either (t.list t.str) (t.list t.int)) [ 1 ];
+  testOneOfTakesTheFirstOfThoseAlike = {
+    expr = t.validate "here" (t.one-of [
+      (t.list t.str)
+      (t.list t.int)
+    ]) [ 1 ];
     expectedError = failure "rhizome: here: .0.: expected str, got a int";
+  };
+
+  testOneOfNamesEveryType = {
+    expr = t.validate "here" (t.one-of [
+      t.str
+      t.int
+      t.null
+    ]) true;
+    expectedError = failure "rhizome: here: expected str or int or null, got a bool";
+  };
+
+  testOneOfNeedsAType = {
+    expr = t.one-of [ ];
+    expectedError = failure "rhizome: types.one-of: expected at least one type, got an empty list";
+  };
+
+  testEnumTakesOnlyItsValues = {
+    expr =
+      map
+        (check (
+          t.enum [
+            "host"
+            "device"
+            1
+          ]
+        ))
+        [
+          "host"
+          "device"
+          1
+          "hsot"
+          2
+          null
+        ];
+
+    expected = [
+      true
+      true
+      true
+      false
+      false
+      false
+    ];
+  };
+
+  testEnumShowsAWrongString = {
+    expr = t.validate "here" (t.enum [
+      "host"
+      "device"
+    ]) "hsot";
+    expectedError = failure ''rhizome: here: expected one of "host", "device", got "hsot"'';
+  };
+
+  testEnumDescribesAnythingElse = {
+    expr = t.validate "here" (t.enum [
+      "host"
+      "device"
+    ]) [ ];
+    expectedError = failure ''rhizome: here: expected one of "host", "device", got a list'';
+  };
+
+  testEnumNeedsAValue = {
+    expr = t.enum [ ];
+    expectedError = failure "rhizome: types.enum: expected at least one value, got an empty list";
   };
 
   # A plain attrset of types stands in for a record.
@@ -190,11 +268,19 @@ in
     };
   };
 
-  testEitherFillsDefaults = {
-    expr = map (t.validate "here" (t.either { port = t.default t.int 80; } t.str)) [
-      { }
-      "web"
-    ];
+  testOneOfFillsDefaults = {
+    expr =
+      map
+        (t.validate "here" (
+          t.one-of [
+            { port = t.default t.int 80; }
+            t.str
+          ]
+        ))
+        [
+          { }
+          "web"
+        ];
 
     expected = [
       { port = 80; }
